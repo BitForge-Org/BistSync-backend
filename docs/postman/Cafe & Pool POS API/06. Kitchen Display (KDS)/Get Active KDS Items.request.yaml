@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/kds/items"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{kitchen_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Get KDS items succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const data = pm.response.json();
+      const list = Array.isArray(data) ? data : (data.items || data.veg || data.nonVeg || []);
+      if (list.length > 0 && list[0].id) {
+        pm.environment.set('order_item_id', list[0].id);
+      }
+    language: text/javascript
+order: 1000

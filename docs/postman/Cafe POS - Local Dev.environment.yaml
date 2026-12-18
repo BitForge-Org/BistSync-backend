@@ -1,0 +1,32 @@
+name: Cafe POS - Local Dev
+values:
+  - key: base_url
+    value: 'http://localhost:5001'
+  - key: cafe_id
+    value: cafe-001-default
+  - key: owner_token
+    value: ''
+  - key: waiter_token
+    value: ''
+  - key: kitchen_token
+    value: ''
+  - key: staff_cancel_pin
+    value: '1234'
+  - key: table_id
+    value: ''
+  - key: qr_token
+    value: ''
+  - key: menu_item_id
+    value: ''
+  - key: variant_id
+    value: ''
+  - key: addon_id
+    value: ''
+  - key: customer_id
+    value: ''
+  - key: session_id
+    value: ''
+  - key: order_id
+    value: ''
+  - key: order_item_id
+    value: ''

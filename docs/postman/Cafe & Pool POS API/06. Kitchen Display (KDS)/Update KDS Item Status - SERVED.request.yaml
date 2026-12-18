@@ -1,0 +1,24 @@
+$kind: http-request
+name: Update KDS Item Status -> SERVED
+url: "{{base_url}}/api/kds/items/{{order_item_id}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "status": "SERVED"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{waiter_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('KDS transition to SERVED succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 4000

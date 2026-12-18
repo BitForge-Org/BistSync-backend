@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/waiter/orders"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{waiter_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Get waiter orders succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 1000

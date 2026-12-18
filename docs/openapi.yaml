@@ -1,0 +1,2198 @@
+openapi: 3.0.3
+info:
+  title: Cafe & Pool Table POS API
+  version: 1.0.0
+  description: Multi-tenant Cafe & Time-Based Pool Table Management API (Stages 3 & 4)
+servers:
+  - url: http://localhost:5001
+    description: Local development server (.env PORT)
+tags:
+  - name: 01. Health
+    description: Liveness, database readiness probes, and Swagger UI
+  - name: 02. Auth & Sessions
+    description: Staff login, refresh token rotation, logout, profile lookup, and RBAC staff management
+  - name: 03. Super Admin
+    description: Platform-level cafe onboarding, activation/deactivation grace control, and audit logs
+  - name: 04. Owner Admin
+    description: Cafe settings/theme, local image upload, shared add-on library, menu CRUD & toggles, and tables/QR management
+  - name: 05. Customer QR & Orders
+    description: Public QR scan menu, multi-user table sessions, order batch placement, and running tax breakdown
+  - name: 06. Waiter & Audit
+    description: Waiter queue, order accept/reject, PIN-protected cancellations, and direct-serve / item serve audit trail
+  - name: 07. Kitchen Display (KDS)
+    description: Kitchen ticket queue (SINGLE, VEG_NONVEG, CATEGORY_SPLIT) and status transitions
+  - name: 08. Pool Wallet & Billing
+    description: QR-level prepaid minute wallet top-ups, staff approval/rejection, and direct counter recharges
+  - name: 09. Inventory & Recipes
+    description: Raw material inventory, wastage ledger, dish recipes, food-cost margins, and auto out-of-stock sync
+  - name: 10. Cash Shifts & Loss Prevention
+    description: Cash drawer shift open/close reconciliation, petty cash payouts, and owner red-flag audit feed
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    XCafeIdHeader:
+      name: x-cafe-id
+      in: header
+      required: false
+      description: Target cafe ID override (used only when authenticated as SUPER_ADMIN)
+      schema:
+        type: string
+        example: cafe-001-default
+paths:
+  /api/health:
+    get:
+      tags: [01. Health]
+      summary: Health & MySQL connection check
+      responses:
+        '200':
+          description: Service and database healthy
+        '500':
+          description: Database disconnected
+  /api/ready:
+    get:
+      tags: [01. Health]
+      summary: Load-balancer readiness probe (verifies MySQL connectivity)
+      responses:
+        '200':
+          description: Database ready for traffic
+        '503':
+          description: Database not ready
+
+  /api/auth/login:
+    post:
+      tags: [02. Auth & Sessions]
+      summary: Staff & Owner login (issues accessToken + httpOnly refreshToken)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string }
+                password: { type: string }
+            example:
+              phone: "9999999999"
+              password: "admin123"
+      responses:
+        '200':
+          description: Access/refresh tokens, user profile, and cafe branding/settings
+        '400':
+          description: Validation error
+        '401':
+          description: Invalid credentials or inactive user account
+        '403':
+          description: CAFE_INACTIVE — cafe is deactivated
+  /api/auth/refresh:
+    post:
+      tags: [02. Auth & Sessions]
+      summary: Rotate refresh token (cookie or body) with reuse breach detection
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+            example:
+              refreshToken: "{{refresh_token}}"
+      responses:
+        '200':
+          description: New accessToken and rotated refreshToken
+        '401':
+          description: Missing, invalid, expired, or reused refresh token (TOKEN_REUSE_DETECTED)
+        '403':
+          description: Account or cafe inactive
+  /api/auth/logout:
+    post:
+      tags: [02. Auth & Sessions]
+      summary: Revoke current refresh token and clear cookie
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+            example:
+              refreshToken: "{{refresh_token}}"
+      responses:
+        '200':
+          description: Logged out successfully
+  /api/auth/logout-all:
+    post:
+      tags: [02. Auth & Sessions]
+      summary: Revoke all active refresh tokens for the authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All active sessions revoked
+        '401':
+          description: Unauthorized
+  /api/auth/me:
+    get:
+      tags: [02. Auth & Sessions]
+      summary: Get current authenticated user and cafe profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Authenticated user and cafe profile
+        '401':
+          description: Unauthorized or inactive account
+  /api/auth/staff:
+    get:
+      tags: [02. Auth & Sessions]
+      summary: List cafe staff accounts
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Staff list scoped to cafeId
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+    post:
+      tags: [02. Auth & Sessions]
+      summary: Create Waiter, Kitchen, or Owner account
+      description: OWNER can create WAITER or KITCHEN accounts in their cafe. Only SUPER_ADMIN can create OWNER accounts.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, password, role]
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                password: { type: string, minLength: 6 }
+                role: { type: string, enum: [OWNER, MANAGER, WAITER, KITCHEN] }
+            example:
+              name: "Floor Waiter"
+              phone: "8888888881"
+              password: "secret123"
+              role: "WAITER"
+      responses:
+        '201':
+          description: Created staff user
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '409':
+          description: Phone number already registered
+  /api/auth/staff/{id}:
+    put:
+      tags: [02. Auth & Staff]
+      summary: Update staff name, phone, role, active state, or reset password (OWNER / SUPER_ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                name: { type: string }
+                phone: { type: string }
+                role: { type: string, enum: [MANAGER, WAITER, KITCHEN] }
+                isActive: { type: boolean }
+                password: { type: string, minLength: 6 }
+            example:
+              name: "Updated Waiter"
+              isActive: true
+      responses:
+        '200':
+          description: Updated staff user (revokes tokens if deactivated; audits STAFF_UPDATED)
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Staff account not found
+        '409':
+          description: Phone number already registered
+
+  /api/super-admin/addon-categories:
+    get:
+      tags: [03. Super Admin]
+      summary: List platform-wide add-on category templates
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: List of platform template CafeAddonCategory rows
+    post:
+      tags: [03. Super Admin]
+      summary: Create a platform-wide add-on category template (cafeId = null)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+            example:
+              name: "Syrups & Flavors"
+              sortOrder: 6
+      responses:
+        '201':
+          description: Created platform template category
+        '400':
+          description: Validation error
+        '409':
+          description: Duplicate platform template category
+
+  /api/super-admin/cafes:
+    get:
+      tags: [03. Super Admin]
+      summary: List all cafes with user, table, menu, and open session counts
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: List of all cafes on the platform
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (SUPER_ADMIN required)
+    post:
+      tags: [03. Super Admin]
+      summary: Atomically onboard a new cafe and its initial OWNER user
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, ownerName, ownerPhone, ownerPassword]
+              properties:
+                name: { type: string }
+                address: { type: string }
+                contactPhone: { type: string }
+                contactEmail: { type: string }
+                upiId: { type: string }
+                backupUpiId: { type: string }
+                gstEnabled: { type: boolean }
+                taxInclusive: { type: boolean }
+                kdsMode: { type: string, enum: [SINGLE, VEG_NONVEG, CATEGORY_SPLIT] }
+                primaryColor: { type: string }
+                themeMode: { type: string, enum: [LIGHT, DARK] }
+                ownerName: { type: string }
+                ownerPhone: { type: string }
+                ownerPassword: { type: string, minLength: 6 }
+            example:
+              name: "Break & Brew"
+              upiId: "breakbrew@upi"
+              ownerName: "Vikram"
+              ownerPhone: "9100000001"
+              ownerPassword: "password123"
+      responses:
+        '201':
+          description: Created cafe and owner account (audits CAFE_ONBOARDED)
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '409':
+          description: Owner phone already registered
+  /api/super-admin/cafes/{id}:
+    get:
+      tags: [03. Super Admin]
+      summary: Fetch full cafe details, staff roster, counts, and recent 25 audit logs
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Detailed cafe profile with users and recentLogs
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Cafe not found
+    put:
+      tags: [03. Super Admin]
+      summary: Edit any cafe profile, contact details, UPIs, GST, KDS mode, PIN, and branding
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                address: { type: string }
+                contactPhone: { type: string }
+                contactEmail: { type: string }
+                upiId: { type: string }
+                backupUpiId: { type: string }
+                gstEnabled: { type: boolean }
+                gstPercentage: { type: number }
+                taxInclusive: { type: boolean }
+                kdsMode: { type: string, enum: [SINGLE, VEG_NONVEG, CATEGORY_SPLIT] }
+                staffCancelPin: { type: string }
+                logoUrl: { type: string }
+                primaryColor: { type: string }
+                themeMode: { type: string, enum: [LIGHT, DARK] }
+            example:
+              name: "Cue & Brew Cafe"
+              kdsMode: "VEG_NONVEG"
+              themeMode: "LIGHT"
+      responses:
+        '200':
+          description: Updated cafe (audits CAFE_UPDATED_BY_SUPER_ADMIN; emits cafe_settings_updated)
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Cafe not found
+  /api/super-admin/cafes/{id}/status:
+    patch:
+      tags: [03. Super Admin]
+      summary: Activate or deactivate a cafe (revokes staff refresh tokens on deactivation)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive: { type: boolean }
+                reason: { type: string, nullable: true }
+            example:
+              isActive: false
+              reason: "Scheduled maintenance"
+      responses:
+        '200':
+          description: Updated cafe status, revokedTokensCount, and openSessionsInGrace
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Cafe not found
+  /api/super-admin/audit-logs:
+    get:
+      tags: [03. Super Admin]
+      summary: Query immutable platform audit logs
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: cafeId
+          required: false
+          schema: { type: string }
+        - in: query
+          name: entityType
+          required: false
+          schema: { type: string }
+        - in: query
+          name: action
+          required: false
+          schema: { type: string }
+        - in: query
+          name: limit
+          required: false
+          schema: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: Audit log entries sorted newest first
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+  /api/admin/cafe:
+    get:
+      tags: [04. Owner Admin]
+      summary: Get cafe operational settings, contact info, and theme
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Cafe record
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Cafe not found
+    put:
+      tags: [04. Owner Admin]
+      summary: Update cafe settings, contact info, backup UPI, taxInclusive, KDS mode, PIN & theme
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                address: { type: string, nullable: true }
+                contactPhone: { type: string, nullable: true }
+                contactEmail: { type: string, nullable: true }
+                upiId: { type: string, nullable: true }
+                backupUpiId: { type: string, nullable: true }
+                gstEnabled: { type: boolean }
+                gstPercentage: { type: number, minimum: 0 }
+                taxInclusive: { type: boolean }
+                kdsMode: { type: string, enum: [SINGLE, VEG_NONVEG, CATEGORY_SPLIT] }
+                staffCancelPin: { type: string, pattern: '^\\d{4}$' }
+                logoUrl: { type: string, nullable: true }
+                primaryColor: { type: string }
+                themeMode: { type: string, enum: [LIGHT, DARK] }
+            example:
+              contactPhone: "9999999999"
+              contactEmail: "hello@cueandbrew.in"
+              upiId: "cueandbrew@upi"
+              backupUpiId: "cueandbrew.backup@upi"
+              gstEnabled: true
+              gstPercentage: 5
+              taxInclusive: false
+              kdsMode: "VEG_NONVEG"
+              staffCancelPin: "1234"
+              primaryColor: "#D97706"
+              themeMode: "LIGHT"
+      responses:
+        '200':
+          description: Updated cafe record (audits CAFE_SETTINGS_UPDATED & emits cafe_settings_updated)
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/admin/upload:
+    post:
+      tags: [04. Owner Admin]
+      summary: Upload dish or cafe logo image locally (JPEG/PNG/WebP, max 5MB)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Uploaded file info ({ filename, imageUrl, fullUrl })
+        '400':
+          description: Missing file, invalid MIME type, or file exceeds 5MB
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/admin/addon-categories:
+    get:
+      tags: [04. Owner Admin]
+      summary: List platform template and cafe-specific add-on categories
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Combined list of platform and cafe add-on categories
+    post:
+      tags: [04. Owner Admin]
+      summary: Create a cafe-specific add-on category
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+            example:
+              name: "Craft Toppings"
+              sortOrder: 10
+      responses:
+        '201':
+          description: Created cafe add-on category
+  /api/admin/addon-categories/{id}:
+    put:
+      tags: [04. Owner Admin]
+      summary: Update a cafe-specific add-on category (syncs linked CafeAddon category names)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                name: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: Updated cafe add-on category
+        '403':
+          description: Forbidden (cannot modify platform template)
+  /api/admin/zones:
+    get:
+      tags: [04. Owner Admin]
+      summary: List cafe floor zones with table counts
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: List of CafeZone records
+    post:
+      tags: [04. Owner Admin]
+      summary: Create a cafe floor zone
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+            example:
+              name: "Rooftop"
+              description: "Open sky terrace"
+              sortOrder: 4
+      responses:
+        '201':
+          description: Created CafeZone
+  /api/admin/zones/{id}:
+    put:
+      tags: [04. Owner Admin]
+      summary: Update a cafe floor zone (syncs Table.zone names)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                name: { type: string }
+                description: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: Updated CafeZone
+  /api/admin/staff-activity:
+    get:
+      tags: [04. Owner Admin]
+      summary: Aggregate items served, orders accepted/rejected, and PIN cancellations per staff member
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Per-staff operational activity summary
+  /api/admin/addons:
+    get:
+      tags: [04. Owner Admin]
+      summary: List shared cafe add-on library
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: List of CafeAddon records
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+    post:
+      tags: [04. Owner Admin]
+      summary: Create shared cafe add-on
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price]
+              properties:
+                name: { type: string }
+                category: { type: string, enum: [DAIRY, TOPPINGS, SAUCES, SIDES, EXTRAS], default: EXTRAS }
+                price: { type: number, minimum: 0 }
+                isAvailable: { type: boolean, default: true }
+            example:
+              name: "Caramel Syrup"
+              category: "DAIRY"
+              price: 45
+      responses:
+        '201':
+          description: Created CafeAddon (emits menu_updated)
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '409':
+          description: Duplicate add-on name in cafe
+  /api/admin/addons/{addonId}:
+    put:
+      tags: [04. Owner Admin]
+      summary: Update shared cafe add-on details
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: addonId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                category: { type: string, enum: [DAIRY, TOPPINGS, SAUCES, SIDES, EXTRAS] }
+                price: { type: number }
+                isAvailable: { type: boolean }
+            example:
+              price: 50
+      responses:
+        '200':
+          description: Updated CafeAddon (emits menu_updated)
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Add-on not found
+  /api/admin/addons/{addonId}/toggle:
+    patch:
+      tags: [04. Owner Admin]
+      summary: Toggle shared cafe add-on availability across all linked menu items
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: addonId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isAvailable: { type: boolean }
+            example:
+              isAvailable: true
+      responses:
+        '200':
+          description: Updated CafeAddon (emits menu_updated)
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Add-on not found
+  /api/admin/menu:
+    get:
+      tags: [04. Owner Admin]
+      summary: List all menu items with variants and linked shared add-ons
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Menu list ordered by category and name
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+    post:
+      tags: [04. Owner Admin]
+      summary: Create menu item with variants, taxPercentage, requiresKitchen, imageUrl, and addonIds
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category]
+              properties:
+                name: { type: string }
+                description: { type: string, nullable: true }
+                category: { type: string }
+                imageUrl: { type: string, nullable: true }
+                basePrice: { type: number, minimum: 0 }
+                dietType: { type: string, enum: [VEG, NON_VEG] }
+                requiresKitchen: { type: boolean, default: true }
+                taxPercentage: { type: number, minimum: 0, maximum: 100, default: 0 }
+                isAvailable: { type: boolean, default: true }
+                variants:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      price: { type: number }
+                      isDefault: { type: boolean }
+                      isAvailable: { type: boolean }
+                addonIds:
+                  type: array
+                  items: { type: string }
+            example:
+              name: "Peri Peri Fries"
+              description: "Crispy fries tossed in peri peri seasoning"
+              category: "Snacks"
+              imageUrl: "https://placehold.co/400x300?text=Fries"
+              basePrice: 140
+              dietType: "VEG"
+              requiresKitchen: true
+              taxPercentage: 5
+              variants:
+                - name: "Regular"
+                  price: 140
+                  isDefault: true
+                - name: "Large"
+                  price: 190
+                  isDefault: false
+              addonIds: ["{{addon_id}}"]
+      responses:
+        '201':
+          description: Created menu item (emits menu_updated)
+        '400':
+          description: Validation error or invalid addonIds
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/admin/menu/{id}:
+    put:
+      tags: [04. Owner Admin]
+      summary: Update menu item details, variants (ID-preserving), and linked addonIds
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                name: { type: string }
+                description: { type: string, nullable: true }
+                category: { type: string }
+                imageUrl: { type: string, nullable: true }
+                basePrice: { type: number }
+                dietType: { type: string, enum: [VEG, NON_VEG] }
+                requiresKitchen: { type: boolean }
+                taxPercentage: { type: number }
+                isAvailable: { type: boolean }
+                variants: { type: array, items: { type: object } }
+                addonIds: { type: array, items: { type: string } }
+            example:
+              description: "Crispy fries with signature peri peri spice"
+              basePrice: 145
+              taxPercentage: 5
+      responses:
+        '200':
+          description: Updated menu item (emits menu_updated)
+        '400':
+          description: Invalid addonIds
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Menu item not found
+  /api/admin/menu/{id}/toggle:
+    patch:
+      tags: [04. Owner Admin]
+      summary: Toggle menu item availability
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isAvailable: { type: boolean }
+            example:
+              isAvailable: true
+      responses:
+        '200':
+          description: Updated menu item (emits menu_updated)
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Menu item not found
+  /api/admin/menu/variants/{variantId}/toggle:
+    patch:
+      tags: [04. Owner Admin]
+      summary: Toggle menu variant availability
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: variantId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isAvailable: { type: boolean }
+            example:
+              isAvailable: true
+      responses:
+        '200':
+          description: Updated menu variant (emits menu_updated)
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Variant not found
+  /api/admin/tables:
+    get:
+      tags: [04. Owner Admin]
+      summary: List all Regular and Pool tables with QR URLs and base64 QR images
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Table list with qrUrl and qrDataUrl
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+    post:
+      tags: [04. Owner Admin]
+      summary: Create Regular or Pool table
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tableCode]
+              properties:
+                tableCode: { type: string }
+                type: { type: string, enum: [REGULAR, POOL], default: REGULAR }
+                zone: { type: string, default: "Main Floor" }
+                seatingCapacity: { type: integer, minimum: 1, default: 4 }
+                hourlyRate: { type: number, default: 0 }
+            example:
+              tableCode: "Pool002"
+              type: "POOL"
+              zone: "Club Lounge"
+              seatingCapacity: 4
+              hourlyRate: 240
+      responses:
+        '201':
+          description: Created table with qrUrl and qrDataUrl
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '409':
+          description: Duplicate tableCode in cafe
+  /api/admin/tables/{id}:
+    put:
+      tags: [04. Owner Admin]
+      summary: Update table code, type, hourly rate, or active state
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                tableCode: { type: string }
+                type: { type: string, enum: [REGULAR, POOL] }
+                zone: { type: string }
+                seatingCapacity: { type: integer, minimum: 1 }
+                hourlyRate: { type: number }
+                isActive: { type: boolean }
+            example:
+              hourlyRate: 260
+              isActive: true
+      responses:
+        '200':
+          description: Updated table with QR data
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Table not found
+        '409':
+          description: Duplicate tableCode in cafe
+  /api/admin/tables/{id}/regenerate-qr:
+    post:
+      tags: [04. Owner Admin]
+      summary: Rotate table QR token and return updated QR URL and image
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Table with rotated qrToken, qrUrl, and qrDataUrl
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Table not found
+  /api/admin/dashboard:
+    get:
+      tags: [04. Owner Admin]
+      summary: Owner & Manager live operations and revenue KPIs (today + active floor counts + top items)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Today revenue, tax collected, payment breakdown, active tables, top-selling items, and recent closed bills
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+
+  /api/public/t/{qrToken}:
+    get:
+      tags: [05. Customer QR & Orders]
+      summary: Public QR table lookup (branding, active menu with shared add-ons, open session)
+      parameters:
+        - in: path
+          name: qrToken
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cafe theme, table info, active menu, and activeSession
+        '403':
+          description: CAFE_INACTIVE
+        '404':
+          description: Invalid or inactive table QR code
+  /api/public/t/{qrToken}/session:
+    post:
+      tags: [05. Customer QR & Orders]
+      summary: Customer Name + Phone entry to create or join an OPEN table session
+      parameters:
+        - in: path
+          name: qrToken
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name: { type: string }
+                phone: { type: string }
+            example:
+              name: "Aarav Sharma"
+              phone: "9876543210"
+      responses:
+        '200':
+          description: Joined existing OPEN session
+        '201':
+          description: Opened new table session
+        '400':
+          description: Validation error
+        '403':
+          description: CAFE_INACTIVE
+        '404':
+          description: Invalid or inactive table QR code
+  /api/orders:
+    post:
+      tags: [05. Customer QR & Orders]
+      summary: Place order batch (Customer QR pending order, Staff Walk-in, or Staff Direct Table Order)
+      description: Snapshots variant/item price, item taxPercentage, and shared CafeAddon unitPrices. Staff can pass tableId instead of sessionId (auto-opens an OPEN session if free and sets autoAccept=true). Staff autoAccept=true routes requiresKitchen=false items straight to READY.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                sessionId: { type: string }
+                tableId: { type: string }
+                customerId: { type: string }
+                customerName: { type: string }
+                customerPhone: { type: string }
+                autoAccept: { type: boolean, default: false }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [menuItemId, quantity]
+                    properties:
+                      menuItemId: { type: string }
+                      menuVariantId: { type: string }
+                      quantity: { type: integer, minimum: 1 }
+                      notes: { type: string }
+                      addonIds: { type: array, items: { type: string } }
+            example:
+              sessionId: "{{session_id}}"
+              customerId: "{{customer_id}}"
+              items:
+                - menuItemId: "{{menu_item_id}}"
+                  menuVariantId: "{{variant_id}}"
+                  quantity: 2
+                  notes: "Less ice"
+                  addonIds: ["{{addon_id}}"]
+      responses:
+        '201':
+          description: Created order (emits order_created or order_accepted / direct_serve_ready / kds_new_order)
+        '400':
+          description: Validation error or unavailable item/variant/add-on
+        '403':
+          description: CAFE_INACTIVE or unauthorized autoAccept
+        '404':
+          description: Active open session not found
+  /api/sessions/{sessionId}:
+    get:
+      tags: [05. Customer QR & Orders]
+      summary: Get session orders and running food + item-level CGST/SGST breakdown (open-session grace enabled)
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Session details with foodSubtotal, foodTaxTotal, cgstAmount, sgstAmount, and runningFoodTotal
+        '403':
+          description: CAFE_INACTIVE (when session is not OPEN)
+        '404':
+          description: Session not found
+  /api/sessions/{sessionId}/bill:
+    get:
+      tags: [05. Customer QR & Orders]
+      summary: Get enriched session bill (customer wallet, food + pool table charges, CGST/SGST & UPI URI)
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Unified session bill breakdown and dynamic upiUri
+        '404':
+          description: Session not found
+  /api/sessions/{sessionId}/receipt:
+    get:
+      tags: [05. Customer QR & Orders]
+      summary: Get printable receipt payload (OPEN pro-forma or CLOSED tax invoice with cafe printer settings & GSTIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional unique key to safely retry without duplicate settlement (5-minute TTL)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Receipt data with cafe printer settings, itemized lines, poolLogs, and totals
+        '404':
+          description: SESSION_NOT_FOUND
+  /api/sessions/{sessionId}/close:
+    post:
+      tags: [05. Customer QR & Orders]
+      summary: Close & settle an OPEN table or takeaway session (creates Payment, frees table & unmerges children)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional unique key to safely retry without duplicate settlement (5-minute TTL)
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string, enum: [CASH, UPI, CARD], default: CASH }
+            example:
+              method: "UPI"
+      responses:
+        '200':
+          description: Closed session, created Payment record, and tax breakdown (audits SESSION_CLOSED; emits floor_updated & session_updated)
+        '400':
+          description: UNSERVED_ITEMS_EXIST (pending/unserved items remain), session already closed, or invalid payment method
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Session not found
+
+  /api/sessions/{sessionId}/checkout:
+    post:
+      tags: [05. Customer QR & Orders]
+      summary: Unified checkout alias for closing & settling Food + Pool + GST session
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: sessionId
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional unique key to safely retry without duplicate settlement (5-minute TTL)
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string, enum: [CASH, UPI, CARD] }
+      responses:
+        '200':
+          description: Settled Payment & CLOSED session
+        '400':
+          description: UNSERVED_ITEMS_EXIST or ACTIVE_POOL_TIMER_EXISTS
+  /api/waiter/orders:
+    get:
+      tags: [06. Waiter & Audit]
+      summary: Waiter dashboard (pendingOrders, readyToServeItems including direct-serve, and floorTables)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Waiter dashboard payload
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/orders/{id}/accept:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: Accept pending order (routes kitchen items to KDS and direct-serve items to READY)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Accepted order (audits ORDER_ACCEPTED; emits kds_new_order & direct_serve_ready)
+        '400':
+          description: Invalid order state
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Order not found
+  /api/orders/{id}/reject:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: Reject pending order
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+                cancelReason: { type: string }
+            example:
+              reason: "Customer cancelled before prep"
+      responses:
+        '200':
+          description: Rejected order (audits ORDER_REJECTED)
+        '400':
+          description: Order is not in PENDING_WAITER state
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Order not found
+  /api/order-items/{itemId}/serve:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: Mark READY item (kitchen or direct-serve) as SERVED with waiter audit trail
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: itemId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Item marked SERVED with servedByUserId & servedAt (audits ITEM_SERVED)
+        '400':
+          description: Order not accepted, item cancelled, or already served
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Order item not found
+  /api/order-items/{itemId}/cancel:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: PIN-protected cancellation of a single order item
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: itemId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin, cancelReason]
+              properties:
+                pin: { type: string }
+                cancelReason: { type: string }
+            example:
+              pin: "{{staff_cancel_pin}}"
+              cancelReason: "Guest changed mind"
+      responses:
+        '200':
+          description: Item cancelled (audits ORDER_ITEM_CANCELLED; emits kds_item_cancelled)
+        '400':
+          description: Validation error or already cancelled
+        '401':
+          description: Unauthorized
+        '403':
+          description: INVALID_CANCEL_PIN or CAFE_INACTIVE
+        '404':
+          description: Order item not found
+  /api/orders/{id}/cancel:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: PIN-protected full order cancellation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin, cancelReason]
+              properties:
+                pin: { type: string }
+                cancelReason: { type: string }
+            example:
+              pin: "{{staff_cancel_pin}}"
+              cancelReason: "Out of stock ingredient"
+      responses:
+        '200':
+          description: Order cancelled (audits ORDER_CANCELLED; emits order_cancelled)
+        '400':
+          description: Validation error or already cancelled
+        '401':
+          description: Unauthorized
+        '403':
+          description: INVALID_CANCEL_PIN or CAFE_INACTIVE
+        '404':
+          description: Order not found
+  /api/tables/merge:
+    post:
+      tags: [06. Waiter & Audit]
+      summary: Merge source tables into primary table and consolidate active sessions
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [primaryTableId, sourceTableIds]
+              properties:
+                primaryTableId: { type: string }
+                sourceTableIds: { type: array, items: { type: string } }
+            example:
+              primaryTableId: "{{table_id}}"
+              sourceTableIds: ["{{source_table_id}}"]
+      responses:
+        '200':
+          description: Merged tables (audits TABLES_MERGED; emits floor_updated)
+        '400':
+          description: Invalid merge or table already merged
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: One or more tables not found
+  /api/tables/split:
+    post:
+      tags: [06. Waiter & Audit]
+      summary: Unmerge a child table and optionally move selected items into a new split session
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [primaryTableId, targetTableId]
+              properties:
+                primaryTableId: { type: string }
+                targetTableId: { type: string }
+                moveOrderItemIds: { type: array, items: { type: string } }
+            example:
+              primaryTableId: "{{table_id}}"
+              targetTableId: "{{source_table_id}}"
+              moveOrderItemIds: []
+      responses:
+        '200':
+          description: Split table (audits TABLES_SPLIT; emits floor_updated)
+        '400':
+          description: Validation error or table not merged
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: Primary or target table not found
+  /api/tables/transfer:
+    post:
+      tags: [06. Waiter & Audit]
+      summary: Transfer an OPEN session from one table to an empty, active destination table
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromTableId, toTableId]
+              properties:
+                fromTableId: { type: string }
+                toTableId: { type: string }
+            example:
+              fromTableId: "{{table_id}}"
+              toTableId: "{{target_table_id}}"
+      responses:
+        '200':
+          description: Transferred session (audits TABLE_TRANSFER; emits floor_updated & session_updated)
+        '400':
+          description: No open session, inactive table, or merged destination table
+        '404':
+          description: Table not found
+        '409':
+          description: Destination table already occupied
+  /api/orders/takeaway:
+    post:
+      tags: [06. Waiter & Audit]
+      summary: Create a takeaway session (TW-xxx) and auto-accepted order batch
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerName, customerPhone, items]
+              properties:
+                customerName: { type: string }
+                customerPhone: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [menuItemId, quantity]
+                    properties:
+                      menuItemId: { type: string }
+                      menuVariantId: { type: string }
+                      quantity: { type: integer, minimum: 1 }
+                      notes: { type: string }
+                      addonIds: { type: array, items: { type: string } }
+            example:
+              customerName: "Ananya"
+              customerPhone: "9876500001"
+              items:
+                - menuItemId: "{{menu_item_id}}"
+                  quantity: 1
+      responses:
+        '201':
+          description: Takeaway session and accepted order created (audits TAKEAWAY_ORDER_CREATED)
+        '400':
+          description: Validation error or unavailable item
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/orders/{id}/items:
+    patch:
+      tags: [06. Waiter & Audit]
+      summary: Waiter or Manager edit active order (add items or update quantities/notes)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pin: { type: string, description: "4-digit staffCancelPin (required when reducing item quantity on an ACCEPTED order)" }
+                reason: { type: string, description: "Mandatory reason when reducing item quantity on an ACCEPTED order" }
+                addItems:
+                  type: array
+                  items:
+                    type: object
+                    required: [menuItemId, quantity]
+                    properties:
+                      menuItemId: { type: string }
+                      menuVariantId: { type: string }
+                      quantity: { type: integer, minimum: 1 }
+                      notes: { type: string }
+                      addonIds: { type: array, items: { type: string } }
+                updateItems:
+                  type: array
+                  items:
+                    type: object
+                    required: [orderItemId]
+                    properties:
+                      orderItemId: { type: string }
+                      quantity: { type: integer, minimum: 1 }
+                      notes: { type: string }
+            example:
+              updateItems:
+                - orderItemId: "{{order_item_id}}"
+                  quantity: 2
+                  notes: "Extra spicy"
+      responses:
+        '200':
+          description: Updated order (audits ORDER_ITEMS_EDITED / ORDER_ITEM_QTY_REDUCED and restores recipe stock; emits order_updated, kds_new_order & session_updated)
+        '400':
+          description: Validation error, quantity < 1, REASON_REQUIRED, or order not editable
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden, PIN_REQUIRED_FOR_REDUCTION, or CAFE_INACTIVE
+        '404':
+          description: Order not found
+
+  /api/kds/items:
+    get:
+      tags: [07. Kitchen Display (KDS)]
+      summary: Fetch active kitchen items (excludes requiresKitchen=false) grouped by cafe.kdsMode
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: KDS queue grouped by SINGLE, VEG_NONVEG, or CATEGORY_SPLIT
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/kds/items/{id}/status:
+    patch:
+      tags: [07. Kitchen Display (KDS)]
+      summary: Transition KDS item status (QUEUED -> PREPARING -> READY -> SERVED)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [PREPARING, READY, SERVED] }
+            example:
+              status: "PREPARING"
+      responses:
+        '200':
+          description: Updated KDS item (audits ITEM_SERVED when SERVED; emits kds_item_updated)
+        '400':
+          description: INVALID_STATUS_TRANSITION or ORDER_NOT_ACCEPTED
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+        '404':
+          description: KDS item not found
+
+  /api/public/t/{qrToken}/wallet/topup:
+    post:
+      tags: [08. Pool Wallet & Billing]
+      summary: Guest QR top-up request (creates PENDING WalletTransaction & dynamic UPI URI)
+      parameters:
+        - in: path
+          name: qrToken
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, minutes, amountPaid, paymentMethod]
+              properties:
+                customerId: { type: string }
+                sessionId: { type: string }
+                minutes: { type: integer, minimum: 15 }
+                amountPaid: { type: number }
+                paymentMethod: { type: string, enum: [UPI, CASH] }
+            example:
+              customerId: "{{customer_id}}"
+              sessionId: "{{session_id}}"
+              minutes: 60
+              amountPaid: 200
+              paymentMethod: "UPI"
+      responses:
+        '201':
+          description: Created PENDING WalletTransaction + upiUri (emits wallet_topup_requested to counter & waiters)
+        '400':
+          description: Validation error
+        '403':
+          description: CAFE_INACTIVE
+        '404':
+          description: Table or customer not found
+  /api/public/customers/{customerId}/wallet:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: Public QR wallet balance & recent transaction history (requires sessionId or qrToken belonging to the customer cafe)
+      parameters:
+        - in: path
+          name: customerId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: sessionId
+          required: false
+          schema: { type: string }
+        - in: query
+          name: qrToken
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Customer poolWalletMinutes and recent walletTxs
+        '400':
+          description: WALLET_VERIFICATION_REQUIRED (missing sessionId and qrToken)
+        '403':
+          description: FORBIDDEN (sessionId or qrToken does not belong to customer cafe)
+        '404':
+          description: Customer not found
+  /api/wallet-transactions/pending:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: List all PENDING QR wallet top-up requests for the cafe
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Pending WalletTransaction rows with customer & table info
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/wallet-transactions/{id}/approve:
+    patch:
+      tags: [08. Pool Wallet & Billing]
+      summary: Approve pending QR wallet top-up and atomically credit poolWalletMinutes
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional unique key to safely retry without duplicate credit (5-minute TTL)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Approved transaction & updated customer balance (audits WALLET_RECHARGE_APPROVED; emits wallet_updated)
+        '400':
+          description: INVALID_TX_STATUS (not PENDING)
+        '404':
+          description: Wallet top-up request not found
+  /api/wallet-transactions/{id}/reject:
+    patch:
+      tags: [08. Pool Wallet & Billing]
+      summary: Reject pending QR wallet top-up without crediting minutes
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+            example:
+              reason: "UPI payment not received"
+      responses:
+        '200':
+          description: Rejected transaction (audits WALLET_RECHARGE_REJECTED; emits wallet_updated)
+        '400':
+          description: INVALID_TX_STATUS
+        '404':
+          description: Wallet top-up request not found
+  /api/customers/wallet/recharge:
+    post:
+      tags: [08. Pool Wallet & Billing]
+      summary: Direct counter wallet recharge (credits poolWalletMinutes immediately)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional unique key to safely retry without double recharge (5-minute TTL)
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, minutes, amountPaid, paymentMethod]
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                minutes: { type: integer, minimum: 1 }
+                amountPaid: { type: number, minimum: 0 }
+                paymentMethod: { type: string, enum: [UPI, CARD, CASH] }
+                notes: { type: string }
+            example:
+              name: "Counter Player"
+              phone: "9888888888"
+              minutes: 120
+              amountPaid: 360
+              paymentMethod: "CASH"
+      responses:
+        '201':
+          description: Created APPROVED WalletTransaction & incremented customer balance (audits WALLET_RECHARGED; emits wallet_updated)
+        '400':
+          description: Validation error
+        '403':
+          description: Forbidden or CAFE_INACTIVE
+  /api/customers/search:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: Search cafe customers by mobile number prefix or name
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200':
+          description: Array of matching customers with live poolWalletMinutes
+  /api/customers/{phone}/wallet:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: Look up customer wallet balance and history by phone number
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: phone
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Customer profile with poolWalletMinutes and recent walletTxs
+        '404':
+          description: CUSTOMER_NOT_FOUND
+  /api/wallets/dashboard:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: Wallet money collected, outstanding player minutes, and transaction ledger
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        '200':
+          description: Summary metrics, player wallet balances, and recent wallet transactions
+  /api/wallets/recharges:
+    get:
+      tags: [08. Pool Wallet & Billing]
+      summary: Filterable list of wallet recharges across PENDING, APPROVED, and REJECTED states
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: query
+          name: status
+          schema: { type: string, enum: [ALL, PENDING, APPROVED, REJECTED] }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        '200':
+          description: Filtered WalletTransaction RECHARGE records with customer and approver details
+  /api/pool/start:
+    post:
+      tags: [08. Pool Wallet & Billing]
+      summary: Manager/Owner start pool table timer (PREPAID wallet deduction or POSTPAID stopwatch)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [billingMode]
+              properties:
+                tableId: { type: string }
+                sessionId: { type: string }
+                customerId: { type: string }
+                customerPhone: { type: string }
+                customerName: { type: string }
+                billingMode: { type: string, enum: [PREPAID, POSTPAID] }
+                allocatedMins: { type: integer, minimum: 15 }
+            example:
+              tableId: "{{table_id}}"
+              customerPhone: "9888888888"
+              billingMode: "POSTPAID"
+      responses:
+        '201':
+          description: Started PoolLog (audits POOL_TIMER_STARTED; emits floor_updated, session_updated & wallet_updated)
+        '400':
+          description: Validation, NOT_A_POOL_TABLE, or INSUFFICIENT_WALLET_MINUTES
+        '403':
+          description: Forbidden (MANAGER/OWNER/SUPER_ADMIN only)
+        '409':
+          description: POOL_ALREADY_RUNNING
+  /api/pool/{poolLogId}/stop:
+    post:
+      tags: [08. Pool Wallet & Billing]
+      summary: Manager/Owner stop pool table timer (refund unused PREPAID minutes or calculate overtime/POSTPAID bill)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: poolLogId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Stopped PoolLog with actualMinsUsed, carriedForwardMins, and billedAmount
+        '400':
+          description: POOL_ALREADY_STOPPED
+        '403':
+          description: Forbidden (MANAGER/OWNER/SUPER_ADMIN only)
+        '404':
+          description: POOL_LOG_NOT_FOUND
+  /api/inventory:
+    get:
+      tags: [09. Inventory & Recipes]
+      summary: List all raw materials with low-stock indicators and total stock valuation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Inventory summary and items array
+    post:
+      tags: [09. Inventory & Recipes]
+      summary: Create a raw material item (with optional opening stock)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                category: { type: string }
+                unit: { type: string, enum: [GRAM, ML, PCS] }
+                currentStock: { type: number }
+                lowStockThreshold: { type: number }
+                costPerUnit: { type: number }
+                autoDisableMenu: { type: boolean }
+      responses:
+        '201':
+          description: Created InventoryItem
+  /api/inventory/{id}:
+    put:
+      tags: [09. Inventory & Recipes]
+      summary: Update raw material thresholds, cost, unit, or auto-disable rule
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated InventoryItem
+  /api/inventory/{id}/adjust:
+    post:
+      tags: [09. Inventory & Recipes]
+      summary: Record PURCHASE restock, WASTAGE, or manual ADJUSTMENT (auto-toggles linked menu items)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, quantity]
+              properties:
+                type: { type: string, enum: [PURCHASE, WASTAGE, ADJUSTMENT, CANCEL_RESTOCK] }
+                quantity: { type: number }
+                unitCost: { type: number }
+                notes: { type: string }
+      responses:
+        '200':
+          description: Updated stock, ledger transaction, and menu availability changes
+  /api/inventory/transactions:
+    get:
+      tags: [09. Inventory & Recipes]
+      summary: List stock movement ledger transactions filterable by item and type
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: query
+          name: inventoryItemId
+          schema: { type: string }
+        - in: query
+          name: type
+          schema: { type: string }
+      responses:
+        '200':
+          description: Object containing transactions array and wastage loss summary ({ transactions, summary })
+  /api/admin/menu/{menuItemId}/recipe:
+    get:
+      tags: [09. Inventory & Recipes]
+      summary: Get dish recipe ingredients, unit food cost, foodCostMarginPercent, and max servings possible
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: menuItemId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Recipe details and cost/serving metrics
+    put:
+      tags: [09. Inventory & Recipes]
+      summary: Replace dish recipe raw material ingredients (supports base & variant-level recipes)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: menuItemId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Saved recipe with recalculated cost and maxServingsPossible
+  /api/shifts/current:
+    get:
+      tags: [10. Cash Shifts & Loss Prevention]
+      summary: Get active OPEN cash shift with live expectedCash calculation and closed shift history
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Active shift, live cash metrics, and past closed shifts
+  /api/shifts/open:
+    post:
+      tags: [10. Cash Shifts & Loss Prevention]
+      summary: Open a new cash drawer shift with opening float
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                openingFloat: { type: number, example: 2000 }
+      responses:
+        '201':
+          description: Opened cash shift
+  /api/shifts/{shiftId}/petty-cash:
+    post:
+      tags: [10. Cash Shifts & Loss Prevention]
+      summary: Record a petty cash payout from the currently open shift drawer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: shiftId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, reason]
+              properties:
+                amount: { type: number, example: 300 }
+                reason: { type: string, example: Ice blocks }
+      responses:
+        '201':
+          description: Petty cash recorded and live metrics updated
+  /api/shifts/{shiftId}/close:
+    post:
+      tags: [10. Cash Shifts & Loss Prevention]
+      summary: Close active cash shift, lock expectedCash, calculate variance, and emit shift_closed
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+        - in: path
+          name: shiftId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actualCountedCash]
+              properties:
+                actualCountedCash: { type: number, example: 2390 }
+                closingNotes: { type: string }
+      responses:
+        '200':
+          description: Closed shift with reconciliation variance
+  /api/admin/red-flags:
+    get:
+      tags: [10. Cash Shifts & Loss Prevention]
+      summary: Owner loss-prevention feed aggregating shift variances, PIN cancellations, wastage, and rejected wallet top-ups
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XCafeIdHeader'
+      responses:
+        '200':
+          description: Red-flag alerts feed and summary counts

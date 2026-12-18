@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/tables/{{table_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "hourlyRate": 260,
+      "isActive": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Update table succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 11000

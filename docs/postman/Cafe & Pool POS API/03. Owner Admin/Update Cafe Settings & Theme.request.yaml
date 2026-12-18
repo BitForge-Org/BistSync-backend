@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/cafe"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "upiId": "cueandbrew@upi",
+      "gstEnabled": true,
+      "gstPercentage": 5,
+      "kdsMode": "VEG_NONVEG",
+      "staffCancelPin": "1234",
+      "primaryColor": "#D97706",
+      "themeMode": "LIGHT"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Update cafe settings succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const cafe = pm.response.json();
+      if (cafe.staffCancelPin) pm.environment.set('staff_cancel_pin', cafe.staffCancelPin);
+    language: text/javascript
+order: 2000

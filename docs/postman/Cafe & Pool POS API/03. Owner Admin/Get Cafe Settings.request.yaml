@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/cafe"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Get cafe settings succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const cafe = pm.response.json();
+      if (cafe.staffCancelPin) pm.environment.set('staff_cancel_pin', cafe.staffCancelPin);
+    language: text/javascript
+order: 1000

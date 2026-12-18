@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/menu"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('List menu succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const items = pm.response.json();
+      if (Array.isArray(items) && items.length > 0) {
+        pm.environment.set('menu_item_id', items[0].id);
+        if (items[0].variants && items[0].variants.length > 0) {
+          pm.environment.set('variant_id', items[0].variants[0].id);
+        }
+        if (items[0].addons && items[0].addons.length > 0) {
+          pm.environment.set('addon_id', items[0].addons[0].id);
+        }
+      }
+    language: text/javascript
+order: 3000

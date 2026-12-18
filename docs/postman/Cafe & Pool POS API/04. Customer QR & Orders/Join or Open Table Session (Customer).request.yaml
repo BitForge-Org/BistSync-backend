@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}/api/public/t/{{qr_token}}/session"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Aarav Sharma",
+      "phone": "9876543210"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Session join/create succeeds (200 or 201)', function () {
+        pm.expect([200, 201]).to.include(pm.response.code);
+      });
+      const data = pm.response.json();
+      const sessionId = (data.session && data.session.id) || data.sessionId || data.id;
+      const customerId = (data.customer && data.customer.id) || data.customerId || (data.session && data.session.primaryCustomerId);
+      if (sessionId) pm.environment.set('session_id', sessionId);
+      if (customerId) pm.environment.set('customer_id', customerId);
+    language: text/javascript
+order: 2000

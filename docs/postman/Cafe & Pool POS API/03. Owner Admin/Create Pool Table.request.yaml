@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/tables"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "tableCode": "Pool-{{$timestamp}}",
+      "type": "POOL",
+      "hourlyRate": 240
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Create table returns 201', function () {
+        pm.response.to.have.status(201);
+      });
+      const table = pm.response.json();
+      if (table.id) pm.environment.set('table_id', table.id);
+      if (table.qrToken) pm.environment.set('qr_token', table.qrToken);
+    language: text/javascript
+order: 10000

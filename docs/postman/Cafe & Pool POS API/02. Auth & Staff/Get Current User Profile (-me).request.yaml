@@ -1,0 +1,16 @@
+$kind: http-request
+name: Get Current User Profile (/me)
+url: "{{base_url}}/api/auth/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Get profile succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 4000

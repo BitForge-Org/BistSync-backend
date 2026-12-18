@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/api/orders/{{order_id}}/reject"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "reason": "Customer requested removal before preparation"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{waiter_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Reject order returns 200 or 400 if already accepted', function () {
+        pm.expect([200, 400]).to.include(pm.response.code);
+      });
+    language: text/javascript
+order: 3000

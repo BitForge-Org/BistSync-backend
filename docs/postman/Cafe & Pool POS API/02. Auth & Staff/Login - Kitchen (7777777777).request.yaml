@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "phone": "7777777777",
+      "password": "admin123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Kitchen login succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const json = pm.response.json();
+      if (json.token) pm.environment.set('kitchen_token', json.token);
+    language: text/javascript
+order: 3000

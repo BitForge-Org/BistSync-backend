@@ -1,0 +1,783 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  SUPER_ADMIN
+  OWNER
+  MANAGER
+  WAITER
+  KITCHEN
+}
+
+enum KdsMode {
+  SINGLE
+  VEG_NONVEG
+  CATEGORY_SPLIT
+}
+
+enum ThemeMode {
+  LIGHT
+  DARK
+}
+
+enum TableType {
+  REGULAR
+  POOL
+}
+
+enum DietType {
+  VEG
+  NON_VEG
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum OrderStatus {
+  PENDING_WAITER
+  ACCEPTED
+  CANCELLED
+}
+
+enum ItemKdsStatus {
+  QUEUED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum PoolBillingMode {
+  PREPAID
+  POSTPAID
+}
+
+enum WalletTxType {
+  RECHARGE
+  DEDUCTION
+  ADJUSTMENT
+}
+
+enum WalletTxStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  CASH
+}
+
+enum PrinterPaperWidth {
+  THERMAL_58MM
+  THERMAL_80MM
+  A4
+}
+
+enum InventoryUnit {
+  GRAM
+  ML
+  PCS
+}
+
+enum InventoryTxType {
+  PURCHASE
+  ORDER_DEDUCTION
+  WASTAGE
+  ADJUSTMENT
+  CANCEL_RESTOCK
+}
+
+// ==================== CORE MODELS ====================
+
+model Cafe {
+  id             String    @id @default(uuid())
+  name           String
+  address        String?   @db.Text
+  contactPhone   String?
+  contactEmail   String?
+  upiId          String?
+  backupUpiId    String?
+  gstEnabled     Boolean   @default(false)
+  gstPercentage  Float     @default(5.0)
+  taxInclusive   Boolean   @default(false) // true = tax included in item price; false = added on top
+  kdsMode        KdsMode   @default(VEG_NONVEG)
+  staffCancelPin String    @default("1234")
+  logoUrl        String?   @db.Text
+  primaryColor       String            @default("#D97706")
+  themeMode          ThemeMode         @default(LIGHT)
+  gstin              String?
+  printerPaperWidth  PrinterPaperWidth @default(THERMAL_80MM)
+  printerHeaderText  String?           @db.Text
+  printerFooterText  String?           @db.Text
+  autoPrintOnClose   Boolean           @default(false)
+  isActive           Boolean           @default(true)
+  planName           String            @default("PRO")
+  planExpiresAt      DateTime?
+  maxTables          Int               @default(25)
+  maxOperationalUsers Int              @default(15)
+  enablePool         Boolean           @default(true)
+  enableInventory    Boolean           @default(true)
+  enableWallet       Boolean           @default(true)
+  enableAttendance   Boolean           @default(true)
+  enableExpenses     Boolean           @default(true)
+  enableLoyalty      Boolean           @default(true)
+  enableSuppliers    Boolean           @default(true)
+  enableWhatsApp     Boolean           @default(true)
+  requireQrGeofence  Boolean           @default(false)
+  qrGeofenceMode     String            @default("SOFT_BYPASS")
+  geoLat             Float?
+  geoLng             Float?
+  geoRadiusMeters    Int               @default(150)
+  requireStaffIpCheck Boolean          @default(false)
+  allowedPublicIps   String?           @db.Text
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  users           User[]
+  customers       Customer[]
+  zones           CafeZone[]
+  tables          Table[]
+  menuItems       MenuItem[]
+  addonCategories CafeAddonCategory[]
+  cafeAddons      CafeAddon[]
+  sessions        Session[]
+  auditLogs          AuditLog[]
+  inventoryItems     InventoryItem[]
+  cashShifts         CashShift[]
+  staffAttendances   StaffAttendance[]
+  cafeExpenses       CafeExpense[]
+  suppliers          Supplier[]
+  supplierPurchases  SupplierPurchase[]
+  supplierPayments   SupplierPayment[]
+
+  // Wave 3C: Auto Round-Off & Loyalty Config
+  enableAutoRoundOff   Boolean @default(true)
+  loyaltyPointsPer100  Int     @default(1)
+  loyaltyPointValueInr Decimal @default(1) @db.Decimal(10, 2)
+
+  // Task 5.1: Local Hub Cloud Sync
+  hubApiKey            String? @unique
+}
+
+model User {
+  id           String   @id @default(uuid())
+  cafeId       String?  // Nullable only for platform-level SUPER_ADMIN
+  cafe         Cafe?    @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String   @unique
+  passwordHash String
+  role                    Role
+  isActive                Boolean  @default(true)
+  planLocked              Boolean  @default(false)
+  allowAnyNetwork         Boolean  @default(false)
+  expectedShiftStart      String?  // e.g., "09:30" (IST local HH:mm)
+  expectedShiftEnd        String?  // e.g., "18:30" (IST local HH:mm)
+  requireClockInToOperate Boolean  @default(false)
+  createdAt               DateTime @default(now())
+
+  refreshTokens     RefreshToken[]
+  auditLogs         AuditLog[]          @relation("AuditActor")
+  servedItems       OrderItem[]            @relation("ItemServedBy")
+  approvedWalletTxs WalletTransaction[]    @relation("ApprovedWalletTxs")
+  inventoryTxs      InventoryTransaction[]
+  openedShifts      CashShift[]            @relation("ShiftOpenedBy")
+  closedShifts      CashShift[]            @relation("ShiftClosedBy")
+  pettyCashExpenses PettyCashExpense[]
+  attendances       StaffAttendance[]
+  cafeExpenses      CafeExpense[]
+  supplierPurchases SupplierPurchase[]
+  supplierPayments  SupplierPayment[]
+
+  @@index([cafeId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  cafeId      String?
+  cafe        Cafe?    @relation(fields: [cafeId], references: [id], onDelete: SetNull)
+  actorUserId String?
+  actorUser   User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String   // e.g., "CAFE_DEACTIVATED", "ORDER_ACCEPTED", "ITEM_SERVED", "ORDER_CANCELLED"
+  entityType  String   // e.g., "Cafe", "Order", "OrderItem", "Session"
+  entityId    String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([cafeId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model Customer {
+  id                String              @id @default(uuid())
+  cafeId            String
+  cafe              Cafe                @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name              String
+  phone             String
+  poolWalletMinutes Int                 @default(0)
+  loyaltyPoints     Int                 @default(0)
+  isVerified        Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+
+  primarySessions   Session[]           @relation("PrimarySessionCustomer")
+  placedOrders      Order[]             @relation("OrderPlacedByCustomer")
+  walletTxs         WalletTransaction[]
+  loyaltyTxs        LoyaltyTransaction[]
+
+  @@unique([cafeId, phone])
+  @@index([cafeId])
+}
+
+model WalletTransaction {
+  id               String         @id @default(uuid())
+  customerId       String
+  customer         Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sessionId        String?
+  session          Session?       @relation(fields: [sessionId], references: [id])
+  type             WalletTxType
+  status           WalletTxStatus @default(APPROVED)
+  approvedByUserId String?
+  approvedByUser   User?          @relation("ApprovedWalletTxs", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  minutes          Int
+  balanceAfter     Int
+  amountPaid       Decimal        @default(0) @db.Decimal(10, 2)
+  paymentMethod    PaymentMethod?
+  notes            String?
+  createdAt        DateTime       @default(now())
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model CafeZone {
+  id          String   @id @default(uuid())
+  cafeId      String
+  cafe        Cafe     @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tables      Table[]
+
+  @@unique([cafeId, name])
+  @@index([cafeId])
+}
+
+model Table {
+  id                String    @id @default(uuid())
+  cafeId            String
+  cafe              Cafe      @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  tableCode         String    // e.g., "T01", "Pool001"
+  type              TableType @default(REGULAR)
+  zoneId            String?
+  zoneRef           CafeZone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  zone              String    @default("Main Floor")
+  seatingCapacity   Int       @default(4)
+  hourlyRate        Float     @default(0)
+  qrToken           String    @unique @default(uuid())
+  mergedIntoTableId String?
+  mergedIntoTable   Table?    @relation("MergedTables", fields: [mergedIntoTableId], references: [id], onDelete: SetNull)
+  mergedChildTables   Table[]   @relation("MergedTables")
+  isActive            Boolean   @default(true)
+  planLocked          Boolean   @default(false)
+  geofenceBypassUntil DateTime?
+  createdAt           DateTime  @default(now())
+
+  sessions          Session[]
+
+  @@unique([cafeId, tableCode])
+  @@index([cafeId])
+  @@index([zoneId])
+  @@index([mergedIntoTableId])
+}
+
+// ==================== MENU, VARIANTS & SHARED CAFE ADD-ONS ====================
+
+model CafeAddonCategory {
+  id        String   @id @default(uuid())
+  cafeId    String?  // Nullable = platform-wide template created by SUPER_ADMIN
+  cafe      Cafe?    @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  addons    CafeAddon[]
+
+  @@unique([cafeId, name])
+  @@index([cafeId])
+}
+
+model CafeAddon {
+  id          String             @id @default(uuid())
+  cafeId      String
+  cafe        Cafe               @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  categoryRef CafeAddonCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name        String             // e.g., "Oat Milk", "Extra Cheese"
+  category    String             @default("Extras")
+  price       Decimal            @db.Decimal(10, 2)
+  isAvailable Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+
+  menuItems   MenuItemAddon[]
+  orderAddons OrderItemAddon[]
+
+  @@unique([cafeId, name])
+  @@index([cafeId])
+  @@index([categoryId])
+}
+
+model MenuItem {
+  id              String          @id @default(uuid())
+  cafeId          String
+  cafe            Cafe            @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?         @db.Text
+  category        String
+  imageUrl        String?         @db.Text // Supports external URL or local /uploads/... path
+  basePrice       Decimal         @default(0) @db.Decimal(10, 2)
+  dietType        DietType        @default(VEG)
+  requiresKitchen         Boolean              @default(true) // false = cold drinks/packaged items skip KDS -> READY
+  taxPercentage           Float                @default(0)    // Item-level GST % (split 50/50 CGST + SGST on bill)
+  isAvailable             Boolean              @default(true)
+  autoDisabledByInventory Boolean              @default(false)
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+
+  variants        MenuVariant[]
+  addonLinks      MenuItemAddon[]
+  ingredients     MenuItemIngredient[]
+  orderItems      OrderItem[]
+
+  @@index([cafeId])
+}
+
+model MenuVariant {
+  id          String      @id @default(uuid())
+  menuItemId  String
+  menuItem    MenuItem    @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name        String      // e.g., "Regular", "Large"
+  price       Decimal     @db.Decimal(10, 2)
+  isDefault               Boolean              @default(false)
+  isAvailable             Boolean              @default(true)
+  autoDisabledByInventory Boolean              @default(false)
+
+  ingredients             MenuItemIngredient[]
+  orderItems              OrderItem[]
+
+  @@index([menuItemId])
+}
+
+model MenuItemAddon {
+  menuItemId  String
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  cafeAddonId String
+  cafeAddon   CafeAddon @relation(fields: [cafeAddonId], references: [id], onDelete: Cascade)
+
+  @@id([menuItemId, cafeAddonId])
+}
+
+// ==================== SESSIONS, ORDERS & KDS ====================
+
+model Session {
+  id                String              @id @default(uuid())
+  cafeId            String
+  cafe              Cafe                @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  tableId           String?
+  table             Table?              @relation(fields: [tableId], references: [id])
+  isTakeaway        Boolean             @default(false)
+  takeawayCode      String?
+  primaryCustomerId String
+  primaryCustomer   Customer            @relation("PrimarySessionCustomer", fields: [primaryCustomerId], references: [id])
+  status            SessionStatus       @default(OPEN)
+  openedAt          DateTime            @default(now())
+  closedAt          DateTime?
+
+  orders            Order[]
+  poolLogs          PoolLog[]
+  walletTxs         WalletTransaction[]
+  loyaltyTxs        LoyaltyTransaction[]
+  payment           Payment?
+
+  @@index([cafeId, status])
+  @@index([tableId, status])
+}
+
+model Order {
+  id                  String      @id @default(uuid())
+  sessionId           String
+  session             Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  orderedByCustomerId String
+  orderedByCustomer   Customer    @relation("OrderPlacedByCustomer", fields: [orderedByCustomerId], references: [id])
+  status              OrderStatus @default(PENDING_WAITER)
+  cancelReason        String?
+  createdAt           DateTime    @default(now())
+
+  items               OrderItem[]
+
+  @@index([sessionId])
+}
+
+model OrderItem {
+  id             String           @id @default(uuid())
+  orderId        String
+  order          Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem         @relation(fields: [menuItemId], references: [id])
+  menuVariantId  String?
+  menuVariant    MenuVariant?     @relation(fields: [menuVariantId], references: [id])
+  quantity       Int
+  unitPrice      Decimal          @db.Decimal(10, 2)
+  taxPercentage  Float            @default(0) // Snapshot of item GST % at order time
+  notes          String?
+  kdsStatus      ItemKdsStatus    @default(QUEUED)
+  servedByUserId String?
+  servedByUser   User?            @relation("ItemServedBy", fields: [servedByUserId], references: [id], onDelete: SetNull)
+  servedAt       DateTime?
+
+  addons         OrderItemAddon[]
+
+  @@index([orderId])
+}
+
+model OrderItemAddon {
+  id          String    @id @default(uuid())
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  cafeAddonId String
+  cafeAddon   CafeAddon @relation(fields: [cafeAddonId], references: [id])
+  unitPrice   Decimal   @db.Decimal(10, 2)
+}
+
+// ==================== POOL LOGS & UNIFIED BILLING ====================
+
+model PoolLog {
+  id             String          @id @default(uuid())
+  sessionId      String
+  session        Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  billingMode    PoolBillingMode
+  startTime      DateTime        @default(now())
+  endTime        DateTime?
+  allocatedMins  Int             @default(0)
+  actualMinsUsed Int             @default(0)
+  billedAmount   Decimal         @default(0) @db.Decimal(10, 2)
+  alertTriggered Boolean         @default(false)
+
+  @@index([sessionId])
+}
+
+model Payment {
+  id                    String        @id @default(uuid())
+  sessionId             String        @unique
+  session               Session       @relation(fields: [sessionId], references: [id])
+  foodTotal             Decimal       @db.Decimal(10, 2)
+  poolTotal             Decimal       @db.Decimal(10, 2)
+  taxAmount             Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount        Decimal       @default(0) @db.Decimal(10, 2)
+  discountReason        String?
+  loyaltyDiscountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  loyaltyPointsEarned   Int           @default(0)
+  loyaltyPointsRedeemed Int           @default(0)
+  roundOffAmount        Decimal       @default(0) @db.Decimal(10, 2)
+  grandTotal            Decimal       @db.Decimal(10, 2)
+  method                PaymentMethod
+  refundedAmount        Decimal       @default(0) @db.Decimal(10, 2)
+  refundReason          String?
+  refundedAt            DateTime?
+  paidAt                DateTime      @default(now())
+}
+
+enum LoyaltyTxType {
+  EARNED
+  REDEEMED
+  ADJUSTMENT
+}
+
+model LoyaltyTransaction {
+  id           String        @id @default(uuid())
+  customerId   String
+  customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sessionId    String?
+  session      Session?      @relation(fields: [sessionId], references: [id])
+  type         LoyaltyTxType
+  points       Int
+  balanceAfter Int
+  notes        String?
+  createdAt    DateTime      @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+model SyncOutbox {
+  id             String    @id @default(uuid())
+  cafeId         String
+  entityType     String
+  entityId       String
+  action         String    @default("UPSERT")
+  payload        Json
+  idempotencyKey String    @unique
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  syncedAt       DateTime?
+
+  @@index([status, createdAt])
+  @@index([cafeId, status])
+}
+
+// ==================== RECIPE INVENTORY & STOCK LEDGER ====================
+
+model InventoryItem {
+  id                String                 @id @default(uuid())
+  cafeId            String
+  cafe              Cafe                   @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name              String
+  category          String                 @default("General")
+  unit              InventoryUnit          @default(GRAM)
+  currentStock      Float                  @default(0)
+  lowStockThreshold Float                  @default(0)
+  costPerUnit       Float                  @default(0)
+  autoDisableMenu   Boolean                @default(true)
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  recipes           MenuItemIngredient[]
+  transactions      InventoryTransaction[]
+  supplierPurchases SupplierPurchase[]
+
+  @@unique([cafeId, name])
+  @@index([cafeId])
+}
+
+model MenuItemIngredient {
+  id              String        @id @default(uuid())
+  menuItemId      String
+  menuItem        MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuVariantId   String?
+  menuVariant     MenuVariant?  @relation(fields: [menuVariantId], references: [id], onDelete: Cascade)
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  quantityUsed    Float
+
+  @@index([menuItemId])
+  @@index([inventoryItemId])
+}
+
+model InventoryTransaction {
+  id              String          @id @default(uuid())
+  inventoryItemId String
+  inventoryItem   InventoryItem   @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  type            InventoryTxType
+  quantityChange  Float
+  balanceAfter    Float
+  unitCost        Float?
+  referenceId     String?
+  notes           String?
+  createdByUserId String?
+  createdByUser   User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+
+  @@index([inventoryItemId, createdAt])
+}
+
+// ==================== CASH SHIFT RECONCILIATION & PETTY CASH ====================
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+model CashShift {
+  id                String      @id @default(uuid())
+  cafeId            String
+  cafe              Cafe        @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  openedByUserId    String
+  openedByUser      User        @relation("ShiftOpenedBy", fields: [openedByUserId], references: [id])
+  closedByUserId    String?
+  closedByUser      User?       @relation("ShiftClosedBy", fields: [closedByUserId], references: [id])
+  status            ShiftStatus @default(OPEN)
+  openingFloat      Decimal     @default(0) @db.Decimal(10, 2)
+  expectedCash      Decimal     @default(0) @db.Decimal(10, 2)
+  actualCountedCash Decimal?    @db.Decimal(10, 2)
+  variance          Decimal?    @db.Decimal(10, 2)
+  closingNotes      String?
+  openedAt          DateTime    @default(now())
+  closedAt          DateTime?
+
+  pettyCashExpenses PettyCashExpense[]
+  cafeExpenses      CafeExpense[]
+
+  @@index([cafeId, status])
+  @@index([cafeId, openedAt])
+}
+
+model PettyCashExpense {
+  id               String    @id @default(uuid())
+  shiftId          String
+  shift            CashShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  amount           Decimal   @db.Decimal(10, 2)
+  reason           String
+  recordedByUserId String
+  recordedByUser   User      @relation(fields: [recordedByUserId], references: [id])
+  createdAt        DateTime  @default(now())
+
+  @@index([shiftId])
+}
+
+// ==================== STAFF ATTENDANCE & SHIFT ROSTER ====================
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  AUTO_CLOSED
+}
+
+model StaffAttendance {
+  id           String           @id @default(uuid())
+  cafeId       String
+  cafe         Cafe             @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clockInAt    DateTime         @default(now())
+  clockOutAt   DateTime?
+  clockInIp    String?
+  clockInLat   Float?
+  clockInLng   Float?
+  isLate       Boolean          @default(false)
+  totalMinutes Int?
+  status       AttendanceStatus @default(PRESENT)
+  notes        String?
+  createdAt    DateTime         @default(now())
+
+  @@index([cafeId, clockInAt])
+  @@index([userId, clockOutAt])
+}
+
+// ==================== CAFE EXPENSE TRACKER & SUPPLIER LEDGER ====================
+
+enum ExpenseCategory {
+  INVENTORY
+  RENT
+  UTILITY
+  SALARY_ADVANCE
+  MAINTENANCE
+  OTHER
+}
+
+enum ExpensePaymentMethod {
+  CASH
+  UPI
+  BANK
+  CARD
+}
+
+model CafeExpense {
+  id                  String               @id @default(uuid())
+  cafeId              String
+  cafe                Cafe                 @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  category            ExpenseCategory      @default(OTHER)
+  amount              Decimal              @db.Decimal(10, 2)
+  paymentMethod       ExpensePaymentMethod @default(CASH)
+  vendorName          String?
+  notes               String?              @db.Text
+  billDate            DateTime             @default(now())
+  deductFromCashShift Boolean              @default(false)
+  cashShiftId         String?
+  cashShift           CashShift?           @relation(fields: [cashShiftId], references: [id], onDelete: SetNull)
+  createdByUserId     String
+  createdByUser       User                 @relation(fields: [createdByUserId], references: [id])
+  createdAt           DateTime             @default(now())
+
+  @@index([cafeId, billDate])
+  @@index([cashShiftId])
+}
+
+model Supplier {
+  id         String             @id @default(uuid())
+  cafeId     String
+  cafe       Cafe               @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String?
+  email      String?
+  gstin      String?
+  address    String?            @db.Text
+  balanceDue Decimal            @default(0) @db.Decimal(10, 2)
+  isActive   Boolean            @default(true)
+  createdAt  DateTime           @default(now())
+
+  purchases  SupplierPurchase[]
+  payments   SupplierPayment[]
+
+  @@unique([cafeId, name])
+  @@index([cafeId])
+}
+
+model SupplierPurchase {
+  id              String         @id @default(uuid())
+  cafeId          String
+  cafe            Cafe           @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  invoiceNo       String?
+  totalAmount     Decimal        @db.Decimal(10, 2)
+  paidAmount      Decimal        @default(0) @db.Decimal(10, 2)
+  notes           String?        @db.Text
+  purchaseDate    DateTime       @default(now())
+  inventoryItemId String?
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  restockQty      Float?
+  createdByUserId String
+  createdByUser   User           @relation(fields: [createdByUserId], references: [id])
+  createdAt       DateTime       @default(now())
+
+  @@index([cafeId, purchaseDate])
+  @@index([supplierId])
+}
+
+model SupplierPayment {
+  id              String               @id @default(uuid())
+  cafeId          String
+  cafe            Cafe                 @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  supplierId      String
+  supplier        Supplier             @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  amount          Decimal              @db.Decimal(10, 2)
+  paymentMethod   ExpensePaymentMethod @default(BANK)
+  referenceNo     String?
+  notes           String?
+  paidAt          DateTime             @default(now())
+  createdByUserId String
+  createdByUser   User                 @relation(fields: [createdByUserId], references: [id])
+  createdAt       DateTime             @default(now())
+
+  @@index([cafeId, paidAt])
+  @@index([supplierId])
+}

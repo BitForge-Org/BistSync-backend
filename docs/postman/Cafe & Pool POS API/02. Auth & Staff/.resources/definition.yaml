@@ -1,0 +1,3 @@
+$kind: collection
+description: Seeded staff logins (Owner, Waiter, Kitchen), profile lookup, and staff management.
+order: 2000

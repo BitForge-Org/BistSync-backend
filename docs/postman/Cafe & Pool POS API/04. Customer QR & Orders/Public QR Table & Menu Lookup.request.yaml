@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}/api/public/t/{{qr_token}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('QR lookup succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const data = pm.response.json();
+      const menu = data.menu || data.menuItems || [];
+      if (Array.isArray(menu) && menu.length > 0) {
+        pm.environment.set('menu_item_id', menu[0].id);
+        if (menu[0].variants && menu[0].variants.length > 0) {
+          pm.environment.set('variant_id', menu[0].variants[0].id);
+        }
+        if (menu[0].addons && menu[0].addons.length > 0) {
+          pm.environment.set('addon_id', menu[0].addons[0].id);
+        }
+      }
+      if (data.session && data.session.id) {
+        pm.environment.set('session_id', data.session.id);
+      }
+    language: text/javascript
+order: 1000

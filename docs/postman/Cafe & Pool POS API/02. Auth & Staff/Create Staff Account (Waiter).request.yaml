@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{base_url}}/api/auth/staff"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Floor Waiter",
+      "phone": "81{{$timestamp}}",
+      "password": "admin123",
+      "role": "WAITER"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Create staff returns 201', function () {
+        pm.response.to.have.status(201);
+      });
+    language: text/javascript
+order: 6000

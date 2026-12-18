@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "phone": "9999999999",
+      "password": "admin123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Owner login succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const json = pm.response.json();
+      if (json.token) pm.environment.set('owner_token', json.token);
+      if (json.user && json.user.cafeId) pm.environment.set('cafe_id', json.user.cafeId);
+    language: text/javascript
+order: 1000

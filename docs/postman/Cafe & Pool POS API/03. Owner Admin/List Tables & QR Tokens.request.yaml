@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/tables"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('List tables succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const tables = pm.response.json();
+      if (Array.isArray(tables) && tables.length > 0) {
+        pm.environment.set('table_id', tables[0].id);
+        pm.environment.set('qr_token', tables[0].qrToken);
+      }
+    language: text/javascript
+order: 9000

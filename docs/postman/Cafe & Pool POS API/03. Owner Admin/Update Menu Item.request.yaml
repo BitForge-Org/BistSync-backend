@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/menu/{{menu_item_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "description": "Crispy fries with signature peri peri spice",
+      "basePrice": 145,
+      "variants": [
+        { "id": "{{variant_id}}", "name": "Regular", "price": 145, "isDefault": true }
+      ],
+      "addons": [
+        { "id": "{{addon_id}}", "name": "Cheese Dip", "price": 40 }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Update menu item succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 5000

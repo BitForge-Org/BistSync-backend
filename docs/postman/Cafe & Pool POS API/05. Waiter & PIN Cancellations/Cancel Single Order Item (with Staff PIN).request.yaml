@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/api/order-items/{{order_item_id}}/cancel"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "pin": "{{staff_cancel_pin}}",
+      "cancelReason": "Customer changed mind"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{waiter_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Cancel order item succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 5000

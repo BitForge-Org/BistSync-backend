@@ -1,0 +1,28 @@
+-- AlterTable
+ALTER TABLE `Cafe` ADD COLUMN `allowedPublicIps` TEXT NULL,
+    ADD COLUMN `enableAttendance` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableExpenses` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableInventory` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableLoyalty` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enablePool` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableSuppliers` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableWallet` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `enableWhatsApp` BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN `geoLat` DOUBLE NULL,
+    ADD COLUMN `geoLng` DOUBLE NULL,
+    ADD COLUMN `geoRadiusMeters` INTEGER NOT NULL DEFAULT 150,
+    ADD COLUMN `maxOperationalUsers` INTEGER NOT NULL DEFAULT 15,
+    ADD COLUMN `maxTables` INTEGER NOT NULL DEFAULT 25,
+    ADD COLUMN `planExpiresAt` DATETIME(3) NULL,
+    ADD COLUMN `planName` VARCHAR(191) NOT NULL DEFAULT 'PRO',
+    ADD COLUMN `qrGeofenceMode` VARCHAR(191) NOT NULL DEFAULT 'SOFT_BYPASS',
+    ADD COLUMN `requireQrGeofence` BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN `requireStaffIpCheck` BOOLEAN NOT NULL DEFAULT false;
+
+-- AlterTable
+ALTER TABLE `Table` ADD COLUMN `geofenceBypassUntil` DATETIME(3) NULL,
+    ADD COLUMN `planLocked` BOOLEAN NOT NULL DEFAULT false;
+
+-- AlterTable
+ALTER TABLE `User` ADD COLUMN `allowAnyNetwork` BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN `planLocked` BOOLEAN NOT NULL DEFAULT false;

@@ -1,0 +1,2 @@
+$kind: collection
+description: End-to-end Postman Collection (Schema v2.1.0) for the multi-tenant Cafe & Pool POS backend. Folders 01-03 cover implemented Stage 3 modules (auth, admin, health/docs). Folders 04-06 cover Stage 4 endpoints (orders & KDS).

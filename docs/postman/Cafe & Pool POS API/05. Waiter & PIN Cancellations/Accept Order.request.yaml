@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/orders/{{order_id}}/accept"
+method: PATCH
+auth:
+  type: bearer
+  credentials:
+    token: "{{waiter_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Accept order succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const data = pm.response.json();
+      const order = data.order || data;
+      if (order.items && order.items.length > 0) {
+        pm.environment.set('order_item_id', order.items[0].id);
+      }
+    language: text/javascript
+order: 2000

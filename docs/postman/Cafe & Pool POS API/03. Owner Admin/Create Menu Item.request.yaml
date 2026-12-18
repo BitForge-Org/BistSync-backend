@@ -1,0 +1,42 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/menu"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Peri Peri Fries {{$timestamp}}",
+      "description": "Crispy fries tossed in peri peri seasoning",
+      "category": "Snacks",
+      "basePrice": 140,
+      "dietType": "VEG",
+      "variants": [
+        { "name": "Regular", "price": 140, "isDefault": true },
+        { "name": "Large", "price": 190, "isDefault": false }
+      ],
+      "addons": [
+        { "name": "Cheese Dip", "price": 35 }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Create menu item returns 201', function () {
+        pm.response.to.have.status(201);
+      });
+      const item = pm.response.json();
+      if (item.id) pm.environment.set('menu_item_id', item.id);
+      if (item.variants && item.variants.length > 0) {
+        pm.environment.set('variant_id', item.variants[0].id);
+      }
+      if (item.addons && item.addons.length > 0) {
+        pm.environment.set('addon_id', item.addons[0].id);
+      }
+    language: text/javascript
+order: 4000

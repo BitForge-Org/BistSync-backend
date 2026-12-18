@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/tables/{{table_id}}/regenerate-qr"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Regenerate QR succeeds (200)', function () {
+        pm.response.to.have.status(200);
+      });
+      const table = pm.response.json();
+      if (table.qrToken) pm.environment.set('qr_token', table.qrToken);
+    language: text/javascript
+order: 12000

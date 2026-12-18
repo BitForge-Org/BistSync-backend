@@ -1,0 +1,3 @@
+$kind: collection
+description: "Stage 4 endpoints (src/modules/orders/ + verifyPin.js): waiter queue, order accept/reject, and 4-digit PIN order/item cancellations."
+order: 5000

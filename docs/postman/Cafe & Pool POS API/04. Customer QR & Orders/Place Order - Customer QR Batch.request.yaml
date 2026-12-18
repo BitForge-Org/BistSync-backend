@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{base_url}}/api/orders"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "sessionId": "{{session_id}}",
+      "customerId": "{{customer_id}}",
+      "items": [
+        {
+          "menuItemId": "{{menu_item_id}}",
+          "variantId": "{{variant_id}}",
+          "quantity": 2,
+          "notes": "Less ice",
+          "addonIds": ["{{addon_id}}"]
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Customer order created (201)', function () {
+        pm.response.to.have.status(201);
+      });
+      const data = pm.response.json();
+      const order = data.order || data;
+      if (order.id) pm.environment.set('order_id', order.id);
+      if (order.items && order.items.length > 0) {
+        pm.environment.set('order_item_id', order.items[0].id);
+      }
+    language: text/javascript
+order: 3000

@@ -1,0 +1,3 @@
+$kind: collection
+description: "Stage 4 endpoints (src/modules/kds/): active KDS ticket feed and item preparation status transitions."
+order: 6000

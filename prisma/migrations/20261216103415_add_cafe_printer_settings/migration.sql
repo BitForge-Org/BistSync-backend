@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `Cafe` ADD COLUMN `autoPrintOnClose` BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN `gstin` VARCHAR(191) NULL,
+    ADD COLUMN `printerFooterText` TEXT NULL,
+    ADD COLUMN `printerHeaderText` TEXT NULL,
+    ADD COLUMN `printerPaperWidth` ENUM('THERMAL_58MM', 'THERMAL_80MM', 'A4') NOT NULL DEFAULT 'THERMAL_80MM';
