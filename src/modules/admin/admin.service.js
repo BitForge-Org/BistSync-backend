@@ -38,7 +38,7 @@ const formatTableWithQr = async (table) => {
   }
   const baseUrl =
     slug && env.QR_DOMAIN_TEMPLATE
-      ? env.QR_DOMAIN_TEMPLATE.replace('{slug}', slug)
+      ? env.QR_DOMAIN_TEMPLATE.replace('{slug}', String(slug).trim().toLowerCase())
       : env.FRONTEND_URL;
   const qrUrl = `${baseUrl}/t/${table.qrToken}`;
   const qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 300, margin: 2 });
