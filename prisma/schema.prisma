@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 // ==================== ENUMS ====================
@@ -169,6 +169,9 @@ model Cafe {
 
   // Task 5.1: Local Hub Cloud Sync
   hubApiKey            String? @unique
+
+  // Task 6.1: Multi-Tenant Subdomain Slug
+  slug                 String? @unique
 }
 
 model User {
@@ -554,6 +557,19 @@ model SyncOutbox {
 
   @@index([status, createdAt])
   @@index([cafeId, status])
+}
+
+model DemoRequest {
+  id           String   @id @default(uuid())
+  name         String
+  businessName String
+  phone        String
+  deployment   String   @default("Cloud + Local Hybrid")
+  status       String   @default("NEW")
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 // ==================== RECIPE INVENTORY & STOCK LEDGER ====================

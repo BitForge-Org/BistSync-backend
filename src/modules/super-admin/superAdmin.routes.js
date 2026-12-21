@@ -30,4 +30,34 @@ router.post(
   superAdminController.createAddonCategory
 );
 
+router.get('/demo-requests', async (_req, res, next) => {
+  try {
+    const prisma = require('../../config/db');
+    const items = await prisma.demoRequest.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    res.json(items);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/demo-requests/:id', async (req, res, next) => {
+  try {
+    const prisma = require('../../config/db');
+    const { status, notes } = req.body || {};
+    const updated = await prisma.demoRequest.update({
+      where: { id: req.params.id },
+      data: {
+        ...(status ? { status: String(status).trim() } : {}),
+        ...(notes !== undefined ? { notes: notes ? String(notes).trim() : null } : {}),
+      },
+    });
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

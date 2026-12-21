@@ -28,7 +28,19 @@ const formatMenuItem = (item) => {
 };
 
 const formatTableWithQr = async (table) => {
-  const qrUrl = `${env.FRONTEND_URL}/t/${table.qrToken}`;
+  let slug = table.cafe?.slug;
+  if (slug === undefined && table.cafeId && env.QR_DOMAIN_TEMPLATE) {
+    const cafe = await prisma.cafe.findUnique({
+      where: { id: table.cafeId },
+      select: { slug: true },
+    });
+    slug = cafe?.slug;
+  }
+  const baseUrl =
+    slug && env.QR_DOMAIN_TEMPLATE
+      ? env.QR_DOMAIN_TEMPLATE.replace('{slug}', slug)
+      : env.FRONTEND_URL;
+  const qrUrl = `${baseUrl}/t/${table.qrToken}`;
   const qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 300, margin: 2 });
   return { ...table, qrUrl, qrDataUrl };
 };

@@ -87,7 +87,17 @@ function createApp() {
   app.use(requestLogger);
   app.use(
     cors({
-      origin: (origin, callback) => callback(null, env.isAllowedOrigin(origin)),
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (env.isAllowedOrigin(origin)) return callback(null, true);
+        if (/^https:\/\/([a-z0-9-]+\.)?tabcore\.tech$/i.test(origin)) {
+          return callback(null, true);
+        }
+        if (/^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
     }),
   );
@@ -138,6 +148,54 @@ function createApp() {
   // Domain Modules
   app.use("/api/auth", authRoutes);
   app.use("/api/admin", adminRoutes);
+  app.get("/api/public/cafe-by-slug/:slug", async (req, res, next) => {
+    try {
+      const prisma = require("./config/db");
+      const slug = String(req.params.slug || "").trim().toLowerCase();
+      const cafe = await prisma.cafe.findFirst({
+        where: { slug, isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          logoUrl: true,
+          primaryColor: true,
+          themeMode: true,
+          isActive: true,
+          enablePool: true,
+          enableWallet: true,
+        },
+      });
+      if (!cafe) {
+        return res.status(404).json({ error: "Cafe not found or inactive", code: "CAFE_NOT_FOUND" });
+      }
+      res.json(cafe);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post("/api/public/demo-requests", async (req, res, next) => {
+    try {
+      const prisma = require("./config/db");
+      const { name, businessName, phone, deployment } = req.body || {};
+      if (!name || !businessName || !phone) {
+        return res.status(400).json({ error: "Name, business name, and phone are required" });
+      }
+      const created = await prisma.demoRequest.create({
+        data: {
+          name: String(name).trim(),
+          businessName: String(businessName).trim(),
+          phone: String(phone).trim(),
+          deployment: deployment ? String(deployment).trim() : "Cloud + Local Hybrid",
+        },
+      });
+      res.status(201).json(created);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.use("/api/super-admin", superAdminRoutes);
   app.use("/api/kds", kdsRoutes);
   app.use("/api", orderRoutes);
@@ -147,6 +205,15 @@ function createApp() {
   app.use("/api", attendanceRoutes);
   app.use("/api", expensesRoutes);
   app.use("/api", suppliersRoutes);
+
+  if (process.env.SERVE_FRONTEND === "true") {
+    const distDir =
+      process.env.FRONTEND_DIST_DIR || path.join(__dirname, "../../frontend/dist");
+    app.use(express.static(distDir));
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
 
   // 404 Handler
   app.use((req, res) => {

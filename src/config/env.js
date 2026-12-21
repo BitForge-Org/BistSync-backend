@@ -10,6 +10,7 @@ const env = {
   ACCESS_TOKEN_TTL: process.env.ACCESS_TOKEN_TTL || '15m',
   REFRESH_TOKEN_TTL_DAYS: Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 7,
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
+  QR_DOMAIN_TEMPLATE: process.env.QR_DOMAIN_TEMPLATE || '',
 };
 
 if (!env.JWT_ACCESS_SECRET) {
@@ -22,6 +23,7 @@ const LOCAL_LAN_ORIGIN_RE =
 env.isAllowedOrigin = (origin) => {
   if (!origin) return true;
   if (origin === env.FRONTEND_URL) return true;
+  if (/^https:\/\/([a-z0-9-]+\.)?tabcore\.tech$/i.test(origin)) return true;
   if (env.NODE_ENV !== 'production' && LOCAL_LAN_ORIGIN_RE.test(origin)) {
     return true;
   }
