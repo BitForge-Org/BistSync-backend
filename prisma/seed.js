@@ -8,6 +8,7 @@ async function main() {
   const cafe = await prisma.cafe.upsert({
     where: { id: 'cafe-001-default' },
     update: {
+      slug: 'cueandbrew',
       contactPhone: '9999999999',
       contactEmail: 'hello@cueandbrew.in',
       backupUpiId: 'cueandbrew.backup@upi',
@@ -16,6 +17,7 @@ async function main() {
     create: {
       id: 'cafe-001-default',
       name: 'Cue & Brew Cafe',
+      slug: 'cueandbrew',
       address: '101 Main Street, Pune',
       contactPhone: '9999999999',
       contactEmail: 'hello@cueandbrew.in',
@@ -38,7 +40,7 @@ async function main() {
     {
       cafeId: null,
       name: 'Platform Super Admin',
-      phone: '9000000000',
+      phone: '9421041540',
       role: 'SUPER_ADMIN',
     },
     {
