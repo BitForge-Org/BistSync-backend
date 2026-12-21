@@ -1,7 +1,7 @@
 {
   "item": [
     {
-      "id": "097f9dc4-54c2-46e6-8b08-b575584a4732",
+      "id": "69af5269-79ce-475e-82c4-4ee85a171900",
       "name": "01. Health",
       "description": {
         "content": "Liveness, database readiness probes, and Swagger UI",
@@ -9,7 +9,7 @@
       },
       "item": [
         {
-          "id": "15ed3968-fba2-4d33-aebf-849c795fc4ef",
+          "id": "3cc82655-44f0-45ce-a459-ab2c70f6636c",
           "name": "Health & MySQL connection check",
           "request": {
             "name": "Health & MySQL connection check",
@@ -30,7 +30,7 @@
           },
           "response": [
             {
-              "id": "ca401d80-c4c9-4a66-a95c-77e0f5073cb6",
+              "id": "5d0dd019-001e-425b-b5e6-c89d970e6de2",
               "name": "Service and database healthy",
               "originalRequest": {
                 "url": {
@@ -60,7 +60,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "31bb2c87-2b72-4815-b873-6ef54900565b",
+              "id": "f905d8be-757e-4d23-af79-ca0e1159e6d0",
               "name": "Database disconnected",
               "originalRequest": {
                 "url": {
@@ -113,7 +113,7 @@
           }
         },
         {
-          "id": "4f6720eb-3d0e-49ef-8789-015bfc17a89e",
+          "id": "fee699c9-f3d7-4ff5-8aa7-6bf99c688c88",
           "name": "Load-balancer readiness probe (verifies MySQL connectivity)",
           "request": {
             "name": "Load-balancer readiness probe (verifies MySQL connectivity)",
@@ -134,7 +134,7 @@
           },
           "response": [
             {
-              "id": "f7e20553-c054-479f-86cf-ff003a1f7b39",
+              "id": "1fba428c-954a-4e4d-abb9-a6b1b0061ca4",
               "name": "Database ready for traffic",
               "originalRequest": {
                 "url": {
@@ -164,7 +164,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "bdc0d69b-fb62-422f-a7f3-afbcdee863c0",
+              "id": "50cd381a-b420-443b-bb50-6964379da3b1",
               "name": "Database not ready",
               "originalRequest": {
                 "url": {
@@ -251,7 +251,7 @@
       "event": []
     },
     {
-      "id": "ae7ae096-6c49-4c03-ad15-114724a0522e",
+      "id": "7c94b861-1f6b-4458-9643-86710852e269",
       "name": "02. Auth & Sessions",
       "description": {
         "content": "Staff login, refresh token rotation, logout, profile lookup, and RBAC staff management",
@@ -259,7 +259,7 @@
       },
       "item": [
         {
-          "id": "772a0a69-e518-430d-a629-9c37a2ab5569",
+          "id": "52da5815-70e2-42fa-9288-e33c08abec90",
           "name": "Login - Waiter (8888888888)",
           "request": {
             "name": "Staff & Owner login (issues accessToken + httpOnly refreshToken)",
@@ -296,7 +296,7 @@
           },
           "response": [
             {
-              "id": "b78f8067-aac6-405b-ab55-e88e681f4d78",
+              "id": "6c68379e-676d-444d-8cc9-edfface8b2fa",
               "name": "Access/refresh tokens, user profile, and cafe branding/settings",
               "originalRequest": {
                 "url": {
@@ -335,7 +335,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8bde4784-96c8-4bf9-be8b-d9fb011ef6f0",
+              "id": "72fac1cb-6c16-4a4d-91f8-53c100fdda90",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -374,7 +374,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4e34b9b4-64db-4f08-b519-bff21ec0f796",
+              "id": "624964f0-f6a3-4e3d-a051-7bde6ca9cf50",
               "name": "Invalid credentials or inactive user account",
               "originalRequest": {
                 "url": {
@@ -413,7 +413,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f4f371af-c823-4efe-88ee-5e333bfa7d26",
+              "id": "da781ceb-1541-4657-a614-d66ecb59899c",
               "name": "CAFE_INACTIVE — cafe is deactivated",
               "originalRequest": {
                 "url": {
@@ -472,7 +472,7 @@
           }
         },
         {
-          "id": "772a0a69-e518-430d-a629-9c37a2ab5569",
+          "id": "52da5815-70e2-42fa-9288-e33c08abec90",
           "name": "Login - Kitchen (7777777777)",
           "request": {
             "name": "Staff & Owner login (issues accessToken + httpOnly refreshToken)",
@@ -509,7 +509,7 @@
           },
           "response": [
             {
-              "id": "b78f8067-aac6-405b-ab55-e88e681f4d78",
+              "id": "6c68379e-676d-444d-8cc9-edfface8b2fa",
               "name": "Access/refresh tokens, user profile, and cafe branding/settings",
               "originalRequest": {
                 "url": {
@@ -548,7 +548,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8bde4784-96c8-4bf9-be8b-d9fb011ef6f0",
+              "id": "72fac1cb-6c16-4a4d-91f8-53c100fdda90",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -587,7 +587,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4e34b9b4-64db-4f08-b519-bff21ec0f796",
+              "id": "624964f0-f6a3-4e3d-a051-7bde6ca9cf50",
               "name": "Invalid credentials or inactive user account",
               "originalRequest": {
                 "url": {
@@ -626,7 +626,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f4f371af-c823-4efe-88ee-5e333bfa7d26",
+              "id": "da781ceb-1541-4657-a614-d66ecb59899c",
               "name": "CAFE_INACTIVE — cafe is deactivated",
               "originalRequest": {
                 "url": {
@@ -685,7 +685,7 @@
           }
         },
         {
-          "id": "772a0a69-e518-430d-a629-9c37a2ab5569",
+          "id": "52da5815-70e2-42fa-9288-e33c08abec90",
           "name": "Login - Super Admin (9000000000)",
           "request": {
             "name": "Staff & Owner login (issues accessToken + httpOnly refreshToken)",
@@ -722,7 +722,7 @@
           },
           "response": [
             {
-              "id": "b78f8067-aac6-405b-ab55-e88e681f4d78",
+              "id": "6c68379e-676d-444d-8cc9-edfface8b2fa",
               "name": "Access/refresh tokens, user profile, and cafe branding/settings",
               "originalRequest": {
                 "url": {
@@ -761,7 +761,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8bde4784-96c8-4bf9-be8b-d9fb011ef6f0",
+              "id": "72fac1cb-6c16-4a4d-91f8-53c100fdda90",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -800,7 +800,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4e34b9b4-64db-4f08-b519-bff21ec0f796",
+              "id": "624964f0-f6a3-4e3d-a051-7bde6ca9cf50",
               "name": "Invalid credentials or inactive user account",
               "originalRequest": {
                 "url": {
@@ -839,7 +839,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f4f371af-c823-4efe-88ee-5e333bfa7d26",
+              "id": "da781ceb-1541-4657-a614-d66ecb59899c",
               "name": "CAFE_INACTIVE — cafe is deactivated",
               "originalRequest": {
                 "url": {
@@ -898,7 +898,7 @@
           }
         },
         {
-          "id": "772a0a69-e518-430d-a629-9c37a2ab5569",
+          "id": "52da5815-70e2-42fa-9288-e33c08abec90",
           "name": "Login - Owner (9999999999)",
           "request": {
             "name": "Staff & Owner login (issues accessToken + httpOnly refreshToken)",
@@ -935,7 +935,7 @@
           },
           "response": [
             {
-              "id": "b78f8067-aac6-405b-ab55-e88e681f4d78",
+              "id": "6c68379e-676d-444d-8cc9-edfface8b2fa",
               "name": "Access/refresh tokens, user profile, and cafe branding/settings",
               "originalRequest": {
                 "url": {
@@ -974,7 +974,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8bde4784-96c8-4bf9-be8b-d9fb011ef6f0",
+              "id": "72fac1cb-6c16-4a4d-91f8-53c100fdda90",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -1013,7 +1013,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4e34b9b4-64db-4f08-b519-bff21ec0f796",
+              "id": "624964f0-f6a3-4e3d-a051-7bde6ca9cf50",
               "name": "Invalid credentials or inactive user account",
               "originalRequest": {
                 "url": {
@@ -1052,7 +1052,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f4f371af-c823-4efe-88ee-5e333bfa7d26",
+              "id": "da781ceb-1541-4657-a614-d66ecb59899c",
               "name": "CAFE_INACTIVE — cafe is deactivated",
               "originalRequest": {
                 "url": {
@@ -1113,7 +1113,7 @@
           }
         },
         {
-          "id": "33260e23-513f-48d8-94cf-6b19d16daf19",
+          "id": "2ed4b03b-34c7-4b30-a207-80d657d4b30d",
           "name": "Rotate refresh token (cookie or body) with reuse breach detection",
           "request": {
             "name": "Rotate refresh token (cookie or body) with reuse breach detection",
@@ -1150,7 +1150,7 @@
           },
           "response": [
             {
-              "id": "06a2fd0c-a7f5-4f6d-9c21-b55c7e20acc8",
+              "id": "c7d75b88-add7-4603-97a9-3f035b1760b7",
               "name": "New accessToken and rotated refreshToken",
               "originalRequest": {
                 "url": {
@@ -1189,7 +1189,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6e9a9dca-393a-46fd-9e15-bc24719efa85",
+              "id": "e29ee92d-fff7-4971-8787-dcaf8e98f320",
               "name": "Missing, invalid, expired, or reused refresh token (TOKEN_REUSE_DETECTED)",
               "originalRequest": {
                 "url": {
@@ -1228,7 +1228,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8a17fdd4-42bf-4f8f-bb7d-e0eaaabe7634",
+              "id": "6d8463b3-9ce6-4352-a312-a8faad4d987c",
               "name": "Account or cafe inactive",
               "originalRequest": {
                 "url": {
@@ -1288,7 +1288,7 @@
           }
         },
         {
-          "id": "9b7476a1-fe24-410f-b45f-714b6d110a30",
+          "id": "d7452628-3faf-47ef-8794-08065708af38",
           "name": "Revoke current refresh token and clear cookie",
           "request": {
             "name": "Revoke current refresh token and clear cookie",
@@ -1325,7 +1325,7 @@
           },
           "response": [
             {
-              "id": "06fffd1c-4340-43f0-b6ea-8c06f558f9e6",
+              "id": "79de57ff-d275-4184-b8a6-4b58ece149a0",
               "name": "Logged out successfully",
               "originalRequest": {
                 "url": {
@@ -1382,7 +1382,7 @@
           }
         },
         {
-          "id": "d16d673d-808e-4713-b674-d40931edea22",
+          "id": "029eaaf8-71a4-4a18-9634-70b719b6c3ae",
           "name": "Revoke all active refresh tokens for the authenticated user",
           "request": {
             "name": "Revoke all active refresh tokens for the authenticated user",
@@ -1414,7 +1414,7 @@
           },
           "response": [
             {
-              "id": "b94a3956-e802-4775-9096-97bf61ba4cec",
+              "id": "b9690d04-c668-49fb-9344-825bfcc790f4",
               "name": "All active sessions revoked",
               "originalRequest": {
                 "url": {
@@ -1445,7 +1445,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6c79a567-eea7-4914-99d3-30e223d419da",
+              "id": "d3db93d7-e9d2-4fb3-afde-3654d2941498",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -1494,7 +1494,7 @@
           }
         },
         {
-          "id": "53884f2f-b52e-4093-8ab8-0299e09cab90",
+          "id": "5f4aeadc-05fb-44da-b426-930af2fe2fb6",
           "name": "Get current authenticated user and cafe profile",
           "request": {
             "name": "Get current authenticated user and cafe profile",
@@ -1526,7 +1526,7 @@
           },
           "response": [
             {
-              "id": "394074ec-99c2-4723-8786-02bf47ffff70",
+              "id": "f99494af-7d3f-4600-9f4a-741caf8b79e6",
               "name": "Authenticated user and cafe profile",
               "originalRequest": {
                 "url": {
@@ -1557,7 +1557,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a9e07d46-b7db-4b0d-8d21-18ec9050712f",
+              "id": "07bc922b-dbeb-44c1-9e45-8d42feab3fca",
               "name": "Unauthorized or inactive account",
               "originalRequest": {
                 "url": {
@@ -1606,7 +1606,7 @@
           }
         },
         {
-          "id": "a848ddc0-a548-42c2-b570-d05a3b99c61f",
+          "id": "b6ddb845-3a67-4230-bd05-20c471475c39",
           "name": "List cafe staff accounts",
           "request": {
             "name": "List cafe staff accounts",
@@ -1646,7 +1646,7 @@
           },
           "response": [
             {
-              "id": "8452e1e5-2124-4c37-9286-b92ae4f7ed6c",
+              "id": "0554aecb-078f-4e44-b4ab-d96ef51e3483",
               "name": "Staff list scoped to cafeId",
               "originalRequest": {
                 "url": {
@@ -1685,7 +1685,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9f423432-84fb-4b51-bf08-6346b1fc67f0",
+              "id": "ba999a6f-feee-4388-830a-b75920b8e05f",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -1724,7 +1724,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3cdf60c8-3559-475e-9205-19d4149c3215",
+              "id": "86888f5c-6cb3-4ea8-a5a7-cd84fffa243e",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -1781,7 +1781,7 @@
           }
         },
         {
-          "id": "34172760-cc59-43c8-a0e6-dd3dec0b9e7e",
+          "id": "bd3efdcf-7e5b-449f-bc88-3643f834eda1",
           "name": "Create Waiter, Kitchen, or Owner account",
           "request": {
             "name": "Create Waiter, Kitchen, or Owner account",
@@ -1837,7 +1837,7 @@
           },
           "response": [
             {
-              "id": "9a7eda66-89f6-4f37-91d2-8441f82f7776",
+              "id": "f8410ca3-8cb0-42ae-9a80-052051e18bc4",
               "name": "Created staff user",
               "originalRequest": {
                 "url": {
@@ -1884,7 +1884,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2dec62a2-3d5e-4634-9da6-2176de485a28",
+              "id": "81e53dc8-e018-4bca-930b-6333f4f4c3d4",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -1931,7 +1931,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3b9eacc8-aa89-43da-8c66-fc7beefbd371",
+              "id": "91c3ed07-2eb0-4877-b637-f11ab2991e32",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -1978,7 +1978,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4d2ddfd9-6aba-4b79-a228-539668bc4b40",
+              "id": "a860135e-9fb7-4e53-9a5c-8fba73998869",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -2025,7 +2025,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2335ea42-d503-4698-8776-bd8f7a16cb5f",
+              "id": "fd77a71d-ab01-4a66-a40a-155b3f8a0583",
               "name": "Phone number already registered",
               "originalRequest": {
                 "url": {
@@ -2095,7 +2095,7 @@
       "event": []
     },
     {
-      "id": "46ca4976-3238-4bc5-af91-ccd46c069fed",
+      "id": "d6978018-71ca-4c20-945e-43bdc3393d57",
       "name": "02. Auth & Staff",
       "description": {
         "content": "",
@@ -2103,7 +2103,7 @@
       },
       "item": [
         {
-          "id": "4801330b-9fad-4e62-9c1e-b627e0a0deb1",
+          "id": "513b97a8-16c3-44f9-93d4-bce17845eeb8",
           "name": "Update staff name, phone, role, active state, or reset password (OWNER / SUPER_ADMIN)",
           "request": {
             "name": "Update staff name, phone, role, active state, or reset password (OWNER / SUPER_ADMIN)",
@@ -2165,7 +2165,7 @@
           },
           "response": [
             {
-              "id": "cb007f6b-f281-4a4d-8817-74aedfec4e53",
+              "id": "4249c0bc-7601-4744-bf90-dc3bb681a0cf",
               "name": "Updated staff user (revokes tokens if deactivated; audits STAFF_UPDATED)",
               "originalRequest": {
                 "url": {
@@ -2221,7 +2221,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3f29e0cf-55ae-4a7b-9da7-998859039f16",
+              "id": "22784870-8095-4ee8-b7c1-10e6406780a0",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -2277,7 +2277,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "abdc7ae1-4a1b-4219-ac50-0d182ec17f91",
+              "id": "b385ba8d-191f-42ff-a9e8-73d8df7d9b9a",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -2333,7 +2333,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "64a7ad0e-2d5d-41ec-8c0a-8967075ef6e6",
+              "id": "bc2ddeae-7e10-4b65-9e5f-e4c96a56c079",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -2389,7 +2389,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "bcf306f3-8147-4d48-a6b3-97f1099755b4",
+              "id": "2c4d8949-0a7f-44bd-8e84-d467106135c2",
               "name": "Staff account not found",
               "originalRequest": {
                 "url": {
@@ -2445,7 +2445,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "88146c2a-456f-4773-82f0-fcfea66b0870",
+              "id": "1b94e609-bc8c-4732-8409-1e0fe1105be7",
               "name": "Phone number already registered",
               "originalRequest": {
                 "url": {
@@ -2522,7 +2522,7 @@
       "event": []
     },
     {
-      "id": "9092bfda-22bc-4b8a-893a-2643f19aafd1",
+      "id": "6a618c46-b1be-40b2-b054-9b998c2d1d15",
       "name": "03. Super Admin",
       "description": {
         "content": "Platform-level cafe onboarding, activation/deactivation grace control, and audit logs",
@@ -2530,7 +2530,7 @@
       },
       "item": [
         {
-          "id": "4d2dbb2f-3ef0-4744-b4a6-314e1fb1a857",
+          "id": "e01d2009-b4ce-4b35-b2ea-15a088686267",
           "name": "List platform-wide add-on category templates",
           "request": {
             "name": "List platform-wide add-on category templates",
@@ -2562,7 +2562,7 @@
           },
           "response": [
             {
-              "id": "596f6fd4-1792-42d9-ad71-bbf2f687394a",
+              "id": "f684e253-d243-4bba-9bbb-d0d7f45a8ee9",
               "name": "List of platform template CafeAddonCategory rows",
               "originalRequest": {
                 "url": {
@@ -2611,7 +2611,7 @@
           }
         },
         {
-          "id": "648e3d11-812a-44d9-a278-9b7a89846da3",
+          "id": "81780eb7-4bbf-42f3-852d-b41222565466",
           "name": "Create a platform-wide add-on category template (cafeId = null)",
           "request": {
             "name": "Create a platform-wide add-on category template (cafeId = null)",
@@ -2658,7 +2658,7 @@
           },
           "response": [
             {
-              "id": "6d12eddb-d35f-41d4-9581-33eb99d0cef1",
+              "id": "816a2b4c-9c34-4bab-a548-dd809126347b",
               "name": "Created platform template category",
               "originalRequest": {
                 "url": {
@@ -2697,7 +2697,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "af43e8d5-bb86-43a0-8148-80ba0bff2317",
+              "id": "f891b12d-3e22-4b98-aad3-53c920081fa8",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -2736,7 +2736,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7eefd53e-498e-44ce-98af-1f2e80d403e5",
+              "id": "cdb4be14-bf8b-480c-a468-6b6cd2bb68b9",
               "name": "Duplicate platform template category",
               "originalRequest": {
                 "url": {
@@ -2793,7 +2793,7 @@
           }
         },
         {
-          "id": "0d142724-1bcb-4969-afde-1c689c23b888",
+          "id": "a69b7e05-a00f-4c2c-8879-10042e8abe26",
           "name": "List all cafes with user, table, menu, and open session counts",
           "request": {
             "name": "List all cafes with user, table, menu, and open session counts",
@@ -2825,7 +2825,7 @@
           },
           "response": [
             {
-              "id": "7435b7ad-41d6-4316-87d3-4386f6b715f1",
+              "id": "05e58ec5-db50-4584-a025-f2ec7fcfdb8d",
               "name": "List of all cafes on the platform",
               "originalRequest": {
                 "url": {
@@ -2856,7 +2856,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2c3fb123-0615-486b-b78a-928876299e8e",
+              "id": "36baff48-df5e-418c-9c72-f63107d68c28",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -2887,7 +2887,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d6452ebf-9398-4dd9-84ee-79237ca8238c",
+              "id": "f88ab5eb-d384-474f-ac40-7b0ae949b893",
               "name": "Forbidden (SUPER_ADMIN required)",
               "originalRequest": {
                 "url": {
@@ -2936,7 +2936,7 @@
           }
         },
         {
-          "id": "99c3f777-f4b2-4a54-9cbb-c90371e3430c",
+          "id": "c3daddb4-e299-4f85-b22d-fbf1bcc4bdb4",
           "name": "Atomically onboard a new cafe and its initial OWNER user",
           "request": {
             "name": "Atomically onboard a new cafe and its initial OWNER user",
@@ -2983,7 +2983,7 @@
           },
           "response": [
             {
-              "id": "8216f2c1-4c89-4816-b57a-bc9599c3c0bf",
+              "id": "21750495-9055-4308-a08b-98c066904ef5",
               "name": "Created cafe and owner account (audits CAFE_ONBOARDED)",
               "originalRequest": {
                 "url": {
@@ -3022,7 +3022,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c09259ba-8846-427f-b715-c43ffa7cc58a",
+              "id": "aa2038ab-1016-471a-866d-2681fbe42ff2",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -3061,7 +3061,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "0a660bcd-c07e-4ab7-b139-6c169da60c68",
+              "id": "acca7351-6a34-4810-a32c-508937cab168",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -3100,7 +3100,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "ee1cb41a-e2ad-470d-a7bf-a32166d55a36",
+              "id": "ac348a11-9a27-449a-ae7a-3d0ec324936f",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -3139,7 +3139,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e4fd8d57-3659-42ac-8696-ad42efe50a29",
+              "id": "ef3450ef-e80a-4848-a521-44408212b526",
               "name": "Owner phone already registered",
               "originalRequest": {
                 "url": {
@@ -3198,7 +3198,7 @@
           }
         },
         {
-          "id": "66eb5c71-710d-4352-8578-91dd2d31eb4e",
+          "id": "524cc6dd-e2cb-4bb3-9384-ff10b319b8e2",
           "name": "Fetch full cafe details, staff roster, counts, and recent 25 audit logs",
           "request": {
             "name": "Fetch full cafe details, staff roster, counts, and recent 25 audit logs",
@@ -3239,7 +3239,7 @@
           },
           "response": [
             {
-              "id": "c234bb60-94f4-446a-84a7-e6e8e87ec47c",
+              "id": "fa134358-1a1d-4c40-99a0-26503b4cf79a",
               "name": "Detailed cafe profile with users and recentLogs",
               "originalRequest": {
                 "url": {
@@ -3279,7 +3279,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9ea5fe75-36a2-4e64-994b-d1ef93c6d043",
+              "id": "2e84ea0a-dfa9-429d-a663-a2238aa449ac",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -3319,7 +3319,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e8c7cba4-3038-4994-995c-20a1d05673a4",
+              "id": "49005e05-2756-4792-8cd1-9268987d0685",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -3359,7 +3359,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2729a97e-59e9-40b1-b707-f97e7886cd9d",
+              "id": "f0dcc0e4-3191-4a5b-a625-89075d598213",
               "name": "Cafe not found",
               "originalRequest": {
                 "url": {
@@ -3417,7 +3417,7 @@
           }
         },
         {
-          "id": "47ca119c-6707-45d5-9dbb-122185832d8b",
+          "id": "26349625-f0ae-4292-945a-6f8014de6464",
           "name": "Edit any cafe profile, contact details, UPIs, GST, KDS mode, PIN, and branding",
           "request": {
             "name": "Edit any cafe profile, contact details, UPIs, GST, KDS mode, PIN, and branding",
@@ -3473,7 +3473,7 @@
           },
           "response": [
             {
-              "id": "d2ea3c78-52b7-4939-9a5f-d6231478e02e",
+              "id": "33847ba4-eab3-4aff-a4a2-c84f6aa6b423",
               "name": "Updated cafe (audits CAFE_UPDATED_BY_SUPER_ADMIN; emits cafe_settings_updated)",
               "originalRequest": {
                 "url": {
@@ -3521,7 +3521,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c7f80f10-2c3f-4da7-9615-69a31a2f9e25",
+              "id": "68580fd4-d713-4a15-aebd-159fdcd490ce",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -3569,7 +3569,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "db9a3249-d2ca-4e64-8362-0624562fa756",
+              "id": "164d5f77-8a67-416d-ae2e-df92ed9c1ff7",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -3617,7 +3617,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "14208500-b635-49b8-a385-d2549f70f594",
+              "id": "001cd1b6-f4f3-4e38-9fcf-e89b3d858e34",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -3665,7 +3665,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2617695b-3107-4aba-b05c-08bf5bb1c5aa",
+              "id": "5a7517ff-98ad-40bc-8b56-7dc2c1e7eb2f",
               "name": "Cafe not found",
               "originalRequest": {
                 "url": {
@@ -3731,7 +3731,7 @@
           }
         },
         {
-          "id": "724f0e23-e05b-4036-9a07-06cdad2afbeb",
+          "id": "12004792-c632-40d9-a77c-8896bb641924",
           "name": "Activate or deactivate a cafe (revokes staff refresh tokens on deactivation)",
           "request": {
             "name": "Activate or deactivate a cafe (revokes staff refresh tokens on deactivation)",
@@ -3788,7 +3788,7 @@
           },
           "response": [
             {
-              "id": "9ff2f106-3925-4750-8f15-67881a50ef63",
+              "id": "4b525a15-0e2a-4245-a058-ae108bbe7d5c",
               "name": "Updated cafe status, revokedTokensCount, and openSessionsInGrace",
               "originalRequest": {
                 "url": {
@@ -3837,7 +3837,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "ad36b02e-8977-4897-8f54-9e6fc796cc21",
+              "id": "b88b9f16-59e2-4824-8d3b-ae22151dc0b7",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -3886,7 +3886,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "70288d1a-865c-40b6-8afc-5225bfb29af8",
+              "id": "03db4459-8b31-4eb2-addf-51c2b2e1378d",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -3935,7 +3935,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "799e0fc6-2017-48f7-bd35-79786a8e8759",
+              "id": "ece1cd76-52fe-46f9-8c3b-949c473d722b",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -3984,7 +3984,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "bff79956-223f-4442-97e8-afec53579f49",
+              "id": "65ec9c64-63ce-4f7e-9459-89a453415701",
               "name": "Cafe not found",
               "originalRequest": {
                 "url": {
@@ -4051,7 +4051,7 @@
           }
         },
         {
-          "id": "f50679de-09db-47a0-93b1-d0a7784a5dc2",
+          "id": "35a09fda-c65a-452f-a92b-8968d026bcff",
           "name": "Query immutable platform audit logs",
           "request": {
             "name": "Query immutable platform audit logs",
@@ -4104,7 +4104,7 @@
           },
           "response": [
             {
-              "id": "8f7491a5-554e-4773-ac27-496478adfc3f",
+              "id": "d127881d-23fc-4b94-9c1a-3b3b20c31375",
               "name": "Audit log entries sorted newest first",
               "originalRequest": {
                 "url": {
@@ -4152,7 +4152,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f917b82c-3e2d-4960-b3e4-221f6bfeebaf",
+              "id": "5c4152e9-bbc7-4ce5-aad7-735661bba56c",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -4200,7 +4200,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "23932d9d-2c71-464a-917a-e27fc6de810b",
+              "id": "36b2e236-b6bf-45f1-8b82-1028bcd5e4f7",
               "name": "Forbidden",
               "originalRequest": {
                 "url": {
@@ -4269,7 +4269,7 @@
       "event": []
     },
     {
-      "id": "5c041bf4-4148-441f-9c9f-9a749361902b",
+      "id": "76e245a9-110c-4368-bfdc-f5d86fe070d5",
       "name": "04. Owner Admin",
       "description": {
         "content": "Cafe settings/theme, local image upload, shared add-on library, menu CRUD & toggles, and tables/QR management",
@@ -4277,7 +4277,7 @@
       },
       "item": [
         {
-          "id": "b1be76fe-a7bb-44fd-b3eb-ed46859b24d1",
+          "id": "fb300a88-8f99-4f84-84dc-d3511b992897",
           "name": "Get cafe operational settings, contact info, and theme",
           "request": {
             "name": "Get cafe operational settings, contact info, and theme",
@@ -4317,7 +4317,7 @@
           },
           "response": [
             {
-              "id": "87061801-db4f-4232-979b-6983ac69135f",
+              "id": "0d5669ff-3dbb-4ac0-8209-9b21a4e69842",
               "name": "Cafe record",
               "originalRequest": {
                 "url": {
@@ -4356,7 +4356,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "0d509625-90c4-484b-a338-7cb9bf94f3c8",
+              "id": "3fa28080-eb67-46da-a0be-82f085792a2d",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -4395,7 +4395,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "fe54e78d-b155-401c-a5de-05f64d1f39f7",
+              "id": "dc7c4956-5920-45aa-a9eb-e14adb29b240",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -4434,7 +4434,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a17f2739-814c-4583-a20b-d32481eaaf0f",
+              "id": "36cb9080-1e5e-4535-b4ba-11eda7f04020",
               "name": "Cafe not found",
               "originalRequest": {
                 "url": {
@@ -4493,7 +4493,7 @@
           }
         },
         {
-          "id": "6fb612ae-71e1-4885-89c7-4a88d9147662",
+          "id": "58cd7c66-11a3-42ab-9614-573a1c115408",
           "name": "Update cafe settings, contact info, backup UPI, taxInclusive, KDS mode, PIN & theme",
           "request": {
             "name": "Update cafe settings, contact info, backup UPI, taxInclusive, KDS mode, PIN & theme",
@@ -4546,7 +4546,7 @@
           },
           "response": [
             {
-              "id": "d5d7d189-96c3-4cba-a904-bca1306cfd69",
+              "id": "72e0b104-54b0-4b2a-8ca0-143eb9264448",
               "name": "Updated cafe record (audits CAFE_SETTINGS_UPDATED & emits cafe_settings_updated)",
               "originalRequest": {
                 "url": {
@@ -4593,7 +4593,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aba53513-5f64-48a6-bc04-9ee231c4f751",
+              "id": "18aeb068-02d7-401e-9d54-346a2eb02e14",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -4640,7 +4640,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c13ea28d-654c-4d86-8e3f-71807e883e2a",
+              "id": "0b977d63-dcda-4168-b217-3456d1412609",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -4687,7 +4687,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e410b1cb-2edb-41fb-a22b-375968c5e027",
+              "id": "8de77a72-1273-42c5-9057-53e9c243a701",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -4754,7 +4754,7 @@
           }
         },
         {
-          "id": "1cc9d969-c981-4ae0-8fab-b5d73de3ca66",
+          "id": "c6a548e1-30e7-4ca7-b2a2-be29ac80c628",
           "name": "Upload dish or cafe logo image locally (JPEG/PNG/WebP, max 5MB)",
           "request": {
             "name": "Upload dish or cafe logo image locally (JPEG/PNG/WebP, max 5MB)",
@@ -4808,7 +4808,7 @@
           },
           "response": [
             {
-              "id": "355597e0-35aa-49af-8214-ef7c737c8804",
+              "id": "84aec880-7884-4d8f-a4bf-8f2e9e8cecc1",
               "name": "Uploaded file info ({ filename, imageUrl, fullUrl })",
               "originalRequest": {
                 "url": {
@@ -4859,7 +4859,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "92db22a0-e9db-4e8b-aeae-762cd5aa06b7",
+              "id": "65f90541-a2fd-4980-b44d-c552ff7afa71",
               "name": "Missing file, invalid MIME type, or file exceeds 5MB",
               "originalRequest": {
                 "url": {
@@ -4910,7 +4910,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "751d5825-be76-484a-8cdf-90bafe18b70a",
+              "id": "d4fafd16-1044-4c6c-aed0-f2ed61d339c3",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -4961,7 +4961,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "1ca50dbb-ae82-47c4-8651-dd3be2b9dbf2",
+              "id": "bd616a1f-4a98-423d-a03d-494944d2e81c",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -5030,7 +5030,7 @@
           }
         },
         {
-          "id": "fbcf2f29-d65a-4c55-ae19-37fe39675eb9",
+          "id": "83fb6c27-c532-45cc-a251-e6dd00f5d1b3",
           "name": "List platform template and cafe-specific add-on categories",
           "request": {
             "name": "List platform template and cafe-specific add-on categories",
@@ -5070,7 +5070,7 @@
           },
           "response": [
             {
-              "id": "1a5a129b-5e4a-469b-8afd-0639ef00da15",
+              "id": "cbe9cfc8-07cc-4d7e-84f7-f2b36b5a250f",
               "name": "Combined list of platform and cafe add-on categories",
               "originalRequest": {
                 "url": {
@@ -5127,7 +5127,7 @@
           }
         },
         {
-          "id": "a8afccaa-1750-4af6-93c3-888211d66989",
+          "id": "5fe2830c-a12e-434e-b3e8-3872ba7a6aec",
           "name": "Create a cafe-specific add-on category",
           "request": {
             "name": "Create a cafe-specific add-on category",
@@ -5180,7 +5180,7 @@
           },
           "response": [
             {
-              "id": "adf607de-12a4-4ad2-8960-6f48d8b4197f",
+              "id": "a54d4c77-d09a-441b-9d58-42682617a407",
               "name": "Created cafe add-on category",
               "originalRequest": {
                 "url": {
@@ -5247,7 +5247,7 @@
           }
         },
         {
-          "id": "515955b4-5491-4b45-ba93-055b773e9256",
+          "id": "a0ca8a58-81b3-486a-8da4-0908eec8e91a",
           "name": "Update a cafe-specific add-on category (syncs linked CafeAddon category names)",
           "request": {
             "name": "Update a cafe-specific add-on category (syncs linked CafeAddon category names)",
@@ -5299,7 +5299,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 5201,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 1876,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5309,7 +5309,7 @@
           },
           "response": [
             {
-              "id": "ae2dcee5-430a-4ba0-9112-c0e24c47cd48",
+              "id": "484b8d0b-5654-40a0-91f6-c2cfaa514a51",
               "name": "Updated cafe add-on category",
               "originalRequest": {
                 "url": {
@@ -5344,7 +5344,7 @@
                 "method": "PUT",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 5201,\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 1876,\n  \"isActive\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5365,7 +5365,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "64276bc0-8536-4c24-8de7-6c2a59e2bc73",
+              "id": "1786b63d-fa1e-40ed-9341-1baaadfd90d6",
               "name": "Forbidden (cannot modify platform template)",
               "originalRequest": {
                 "url": {
@@ -5400,7 +5400,7 @@
                 "method": "PUT",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 5201,\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"sortOrder\": 1876,\n  \"isActive\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5439,7 +5439,7 @@
           }
         },
         {
-          "id": "9438a68d-2da2-4739-9411-1b8ed1b251f8",
+          "id": "eb3b08b1-d395-4c81-bb3c-c467bbac71e3",
           "name": "List cafe floor zones with table counts",
           "request": {
             "name": "List cafe floor zones with table counts",
@@ -5479,7 +5479,7 @@
           },
           "response": [
             {
-              "id": "dd4b3fef-a128-4028-b2f5-35e40de9cde1",
+              "id": "5a03067b-a6bd-4ed1-9793-0a9fbe1b0058",
               "name": "List of CafeZone records",
               "originalRequest": {
                 "url": {
@@ -5536,7 +5536,7 @@
           }
         },
         {
-          "id": "8b39de13-84b9-44a8-abb2-ba2ba2300936",
+          "id": "cc0e3d0a-bb0f-4a73-9092-c6d8c2d3d3e6",
           "name": "Create a cafe floor zone",
           "request": {
             "name": "Create a cafe floor zone",
@@ -5589,7 +5589,7 @@
           },
           "response": [
             {
-              "id": "93b2d436-f4e3-4497-8639-7d53bd66014b",
+              "id": "29495146-3f96-4394-b990-35e8689d0b61",
               "name": "Created CafeZone",
               "originalRequest": {
                 "url": {
@@ -5656,7 +5656,7 @@
           }
         },
         {
-          "id": "b9864ff0-4230-4144-be67-9788fb4a42e7",
+          "id": "19f3da8b-dacb-488f-a433-9323dbeb025e",
           "name": "Update a cafe floor zone (syncs Table.zone names)",
           "request": {
             "name": "Update a cafe floor zone (syncs Table.zone names)",
@@ -5708,7 +5708,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"sortOrder\": 1769,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"sortOrder\": 9170,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5718,7 +5718,7 @@
           },
           "response": [
             {
-              "id": "d537898a-ed50-41f1-b435-4c17217a42c5",
+              "id": "d22dbb24-fec4-46eb-9c12-eb6560021e64",
               "name": "Updated CafeZone",
               "originalRequest": {
                 "url": {
@@ -5753,7 +5753,7 @@
                 "method": "PUT",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"sortOrder\": 1769,\n  \"isActive\": true\n}",
+                  "raw": "{\n  \"pin\": \"string\",\n  \"reason\": \"string\",\n  \"name\": \"string\",\n  \"description\": \"string\",\n  \"sortOrder\": 9170,\n  \"isActive\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5792,7 +5792,7 @@
           }
         },
         {
-          "id": "6e7533b9-dccd-454a-86bf-c0340f97c636",
+          "id": "a060e838-cfe4-49a4-90c0-8af3b4ceea9a",
           "name": "Aggregate items served, orders accepted/rejected, and PIN cancellations per staff member",
           "request": {
             "name": "Aggregate items served, orders accepted/rejected, and PIN cancellations per staff member",
@@ -5832,7 +5832,7 @@
           },
           "response": [
             {
-              "id": "46a46955-fe35-4726-84c8-3488ac3166a7",
+              "id": "182b41bd-0b5f-4729-b3f8-130296221d5d",
               "name": "Per-staff operational activity summary",
               "originalRequest": {
                 "url": {
@@ -5889,7 +5889,7 @@
           }
         },
         {
-          "id": "37a9d26f-f4b1-4654-a95f-d327f8f0fd73",
+          "id": "41a2dd1d-7bd0-4103-97a7-c6134a52ee1c",
           "name": "List shared cafe add-on library",
           "request": {
             "name": "List shared cafe add-on library",
@@ -5929,7 +5929,7 @@
           },
           "response": [
             {
-              "id": "208552d5-6542-492f-a28b-154c2e702d6b",
+              "id": "2b052c09-018b-4e2e-ae4e-b00138368768",
               "name": "List of CafeAddon records",
               "originalRequest": {
                 "url": {
@@ -5968,7 +5968,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "48f8f34c-db65-4a34-9a36-1296666f7dd5",
+              "id": "6d79b754-aa4c-40c9-acfe-995a0e764d15",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -6007,7 +6007,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "55d09b2f-f359-45fc-b3b7-e55d980e64ab",
+              "id": "af0c9be8-c08d-423e-ad50-ec83ca0ddbaf",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -6066,7 +6066,7 @@
           }
         },
         {
-          "id": "d4b7d650-7b53-4657-aac6-fa0680512f2a",
+          "id": "9b59e1b0-ba1d-40b4-87c5-23fad01c5c64",
           "name": "Create shared cafe add-on",
           "request": {
             "name": "Create shared cafe add-on",
@@ -6119,7 +6119,7 @@
           },
           "response": [
             {
-              "id": "8f5680a7-1349-4d02-940d-da322f8297a9",
+              "id": "26ee1994-5b43-4761-9e24-af5ddb50838b",
               "name": "Created CafeAddon (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -6166,7 +6166,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3bf09c29-4151-4e78-8edf-0b8683d4c378",
+              "id": "2bfe8123-281c-4a12-8af3-41b0d88c328a",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -6213,7 +6213,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "07451cec-57a3-4feb-bee9-d7c303d81ac0",
+              "id": "84c137ad-8016-41ce-8504-9e782dcbd37d",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -6260,7 +6260,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "0319b973-c74d-4fce-92e4-4cb0b5807c61",
+              "id": "34949bae-44b2-4424-a831-63c003e3661c",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -6307,7 +6307,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4bff581e-fd91-4b9e-85fa-4b167481e4a4",
+              "id": "4f8ecada-ba43-480d-915f-ed434e188d60",
               "name": "Duplicate add-on name in cafe",
               "originalRequest": {
                 "url": {
@@ -6374,7 +6374,7 @@
           }
         },
         {
-          "id": "29431eed-7151-42f0-8c0f-e8587f6c75cb",
+          "id": "34acd3f8-6c5b-4d2e-91b7-01b33dad9cd3",
           "name": "Update shared cafe add-on details",
           "request": {
             "name": "Update shared cafe add-on details",
@@ -6436,7 +6436,7 @@
           },
           "response": [
             {
-              "id": "1522687c-3414-43f3-84ae-1fc5aa8afd8d",
+              "id": "c3fbdf9f-3b5b-4e6e-a0d4-b9b84b8cbea4",
               "name": "Updated CafeAddon (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -6492,7 +6492,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "889edfd4-4641-4716-8e17-4d36735ced6b",
+              "id": "00a1663a-bb51-4cbd-aeb0-afbdef8a12d3",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -6548,7 +6548,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3d2f73bd-9476-4f15-8de1-92515d88ca9e",
+              "id": "80ddcfb8-5f7c-4b8f-8dcb-8949dc7feb91",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -6604,7 +6604,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7c66a1a4-6e28-426a-82a1-29d41dd7deb3",
+              "id": "a60fd1c8-d1cc-4acc-b0c8-92e14586ac23",
               "name": "Add-on not found",
               "originalRequest": {
                 "url": {
@@ -6678,7 +6678,7 @@
           }
         },
         {
-          "id": "1b2258ec-1c9d-4c80-ab22-45f56b7c0dee",
+          "id": "fa5dbcb6-2869-4e06-b757-04c732d09920",
           "name": "Toggle shared cafe add-on availability across all linked menu items",
           "request": {
             "name": "Toggle shared cafe add-on availability across all linked menu items",
@@ -6741,7 +6741,7 @@
           },
           "response": [
             {
-              "id": "042bb0dd-4320-4d80-a929-c1f2ae3d5fbe",
+              "id": "18e62091-0f8e-4d6a-acbc-d79bd5edce5b",
               "name": "Updated CafeAddon (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -6798,7 +6798,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "de4d504f-90c1-4b91-a6ff-3d5ac9c66cad",
+              "id": "6c45dddf-394a-4ad4-be66-1e7895ebfa4f",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -6855,7 +6855,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2377037b-4a69-4b9a-ba9f-697324e94550",
+              "id": "53cd8b5b-eddb-4b78-9ae3-9b5905ebe74b",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -6912,7 +6912,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "edeb32a2-8d94-4ed8-b61c-9c8e07f55953",
+              "id": "70407b29-8e90-446d-95f8-9a9cc5657597",
               "name": "Add-on not found",
               "originalRequest": {
                 "url": {
@@ -6987,7 +6987,7 @@
           }
         },
         {
-          "id": "c7e06f0c-ffd8-4de1-b388-6332ccf0b90e",
+          "id": "5edad4af-9181-488e-b85e-ba5f32540bba",
           "name": "List all menu items with variants and linked shared add-ons",
           "request": {
             "name": "List all menu items with variants and linked shared add-ons",
@@ -7027,7 +7027,7 @@
           },
           "response": [
             {
-              "id": "6a9dc440-af9b-4cb5-b854-0db292323c0d",
+              "id": "1146e07a-cff2-4cbb-8623-3d809489eade",
               "name": "Menu list ordered by category and name",
               "originalRequest": {
                 "url": {
@@ -7066,7 +7066,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9c76ed39-1d77-4dba-839f-093d9ad79ba0",
+              "id": "8d0ee89c-8bde-4b70-b886-b7fd9b302ddc",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -7105,7 +7105,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7e57365f-485f-4e4d-9862-3585773e7fe2",
+              "id": "6155166a-3245-44c9-9038-9996aea69c90",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -7168,7 +7168,7 @@
           }
         },
         {
-          "id": "cd72d694-496a-4a2c-bd70-ec7fc557dabf",
+          "id": "a25d3dd3-9608-4510-a96b-069e4565a40d",
           "name": "Create menu item with variants, taxPercentage, requiresKitchen, imageUrl, and addonIds",
           "request": {
             "name": "Create menu item with variants, taxPercentage, requiresKitchen, imageUrl, and addonIds",
@@ -7221,7 +7221,7 @@
           },
           "response": [
             {
-              "id": "8521af1f-317e-4832-91d7-5412813c94d9",
+              "id": "dfe282f5-b37d-4c7d-9425-a7fa9562ef6c",
               "name": "Created menu item (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -7268,7 +7268,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "10fb237f-ff2a-4636-b078-b703f66ebabc",
+              "id": "f956ef3f-0e8d-412f-8c65-8e9adb5e893e",
               "name": "Validation error or invalid addonIds",
               "originalRequest": {
                 "url": {
@@ -7315,7 +7315,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6b79e31c-ebd9-4e5d-a1f1-c60e28ee9d33",
+              "id": "b23dd345-8a27-47be-ac78-ec413be0d554",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -7362,7 +7362,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c7da3a31-50a3-4ea2-a2ba-9e212dd69a1b",
+              "id": "f44f00dc-5f91-4499-b96d-fb7a2201c76e",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -7431,7 +7431,7 @@
           }
         },
         {
-          "id": "ad7adb6f-191b-4f16-9eb8-c49e2892a411",
+          "id": "a2f2c5fc-3b64-4316-8adc-04c7f97fe15d",
           "name": "Update menu item details, variants (ID-preserving), and linked addonIds",
           "request": {
             "name": "Update menu item details, variants (ID-preserving), and linked addonIds",
@@ -7493,7 +7493,7 @@
           },
           "response": [
             {
-              "id": "9d1dbc0f-c066-4075-9427-ca0efe8caf69",
+              "id": "26fa5270-7eae-4d37-8fa4-15e1851b61aa",
               "name": "Updated menu item (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -7549,7 +7549,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9730c238-419f-420c-9d71-6aebb0155f64",
+              "id": "8767d4d5-01a7-4b3d-92f9-ae31c3b00e8f",
               "name": "Invalid addonIds",
               "originalRequest": {
                 "url": {
@@ -7605,7 +7605,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "953b1fa2-e4fd-4abf-b6aa-ea3aa62b4fce",
+              "id": "42bbb6fe-86d3-4c84-9e5b-3cb3d2697e81",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -7661,7 +7661,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8d83581a-0dc6-4dcd-b5ab-678b1943be50",
+              "id": "05be185d-b483-4641-8956-d70e92e20792",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -7717,7 +7717,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a68ae3b3-6eb8-4547-975b-4698220572fc",
+              "id": "dbdb82d5-7820-49f4-a66f-216d3c9a5c1c",
               "name": "Menu item not found",
               "originalRequest": {
                 "url": {
@@ -7791,7 +7791,7 @@
           }
         },
         {
-          "id": "41549789-8579-4468-b88f-04baedf68d70",
+          "id": "906084a8-ad15-4eb2-b2f7-45e684afc44e",
           "name": "Toggle menu item availability",
           "request": {
             "name": "Toggle menu item availability",
@@ -7854,7 +7854,7 @@
           },
           "response": [
             {
-              "id": "b0cdf18a-7500-4938-aedd-c1f26c1366e6",
+              "id": "d37739e9-1721-4298-bac6-7125cd93a2cd",
               "name": "Updated menu item (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -7911,7 +7911,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "1312aade-bcc2-4b84-81c4-52cebf8da3df",
+              "id": "7ff0e620-dc6e-459d-a5f8-3b9b177abfba",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -7968,7 +7968,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4394332c-e1d0-4105-8951-36e98b5efa35",
+              "id": "c8a2f783-7c8a-4bd4-a047-e41d97363cb6",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -8025,7 +8025,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e7c2ea5f-4bf5-4bfc-9749-7eca07378dcd",
+              "id": "e97de848-5cac-4ae2-b1e6-5ab0af8336f2",
               "name": "Menu item not found",
               "originalRequest": {
                 "url": {
@@ -8100,7 +8100,7 @@
           }
         },
         {
-          "id": "d755aed5-2e07-4364-983f-6f22b8a95cd2",
+          "id": "fa41071f-75c8-4413-aa80-c87a43ed70c4",
           "name": "Toggle menu variant availability",
           "request": {
             "name": "Toggle menu variant availability",
@@ -8164,7 +8164,7 @@
           },
           "response": [
             {
-              "id": "ea6890fa-c8bf-4b02-9937-798ac40e3001",
+              "id": "7cc8711f-5c5c-401f-9477-abb9d2d6efa5",
               "name": "Updated menu variant (emits menu_updated)",
               "originalRequest": {
                 "url": {
@@ -8222,7 +8222,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "fffe7c62-6252-413a-b465-e5884bb9e43d",
+              "id": "d7616015-b205-4ca8-a062-d760d01ddd6f",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -8280,7 +8280,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "cc7286e0-8a06-4e8c-b147-b336338601ce",
+              "id": "6c3453e1-60b9-44e2-ac1c-76b40639102d",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -8338,7 +8338,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a4b8d0ed-764c-4876-b3e8-d66d83cc08fc",
+              "id": "52ba4bf1-ed8c-4427-a253-29ef81eb0138",
               "name": "Variant not found",
               "originalRequest": {
                 "url": {
@@ -8414,7 +8414,7 @@
           }
         },
         {
-          "id": "1e830544-3e79-49c9-9780-173ea6dd589a",
+          "id": "10c96b86-651d-49bb-baf4-e654b41c6ecd",
           "name": "List all Regular and Pool tables with QR URLs and base64 QR images",
           "request": {
             "name": "List all Regular and Pool tables with QR URLs and base64 QR images",
@@ -8454,7 +8454,7 @@
           },
           "response": [
             {
-              "id": "8913f7f4-cade-4e71-aca9-0cb025b2f497",
+              "id": "6f144164-922a-4a31-a5f0-a5c301d3a55b",
               "name": "Table list with qrUrl and qrDataUrl",
               "originalRequest": {
                 "url": {
@@ -8493,7 +8493,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "74302adb-bacf-4e01-9462-4caebf7e2908",
+              "id": "9fc55026-022e-4f2a-99dc-1e5075c97aa7",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -8532,7 +8532,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e3257fd5-3a82-46fe-84e5-53404faa8ce7",
+              "id": "e3213cc5-f139-4f96-9361-664347eb74ac",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -8594,7 +8594,7 @@
           }
         },
         {
-          "id": "fa087704-96db-4cf7-8ffb-da85d1edbd80",
+          "id": "f633f69e-3e63-4883-85be-e68e35f5e2c0",
           "name": "Create Regular or Pool table",
           "request": {
             "name": "Create Regular or Pool table",
@@ -8647,7 +8647,7 @@
           },
           "response": [
             {
-              "id": "db5a03c4-1162-4c22-8ac8-525efda54a74",
+              "id": "08d87e03-645e-4934-ac3b-dd4f8d807355",
               "name": "Created table with qrUrl and qrDataUrl",
               "originalRequest": {
                 "url": {
@@ -8694,7 +8694,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "103c43a4-fc29-4e82-b522-6dc4a68cd160",
+              "id": "af18c496-24bf-425c-96e9-c0253589af45",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -8741,7 +8741,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "b3557e92-aabd-404a-b1de-c644c8be05f3",
+              "id": "2211b100-a245-4ebf-a168-06d773dab7b2",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -8788,7 +8788,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d4466172-6b9a-476b-ae4a-8e598b6734c9",
+              "id": "bf73aafc-b8de-4a2e-bb4a-e857a5c5266e",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -8835,7 +8835,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "5c51fac6-558c-4950-b296-3ad341e870ab",
+              "id": "91aae472-1def-4fe1-b660-f546b3d07fb0",
               "name": "Duplicate tableCode in cafe",
               "originalRequest": {
                 "url": {
@@ -8903,7 +8903,7 @@
           }
         },
         {
-          "id": "3cc00459-a1b6-4bc5-baf8-3804921b6552",
+          "id": "cf02a887-2ae9-457a-9eb1-97a295b67789",
           "name": "Update table code, type, hourly rate, or active state",
           "request": {
             "name": "Update table code, type, hourly rate, or active state",
@@ -8965,7 +8965,7 @@
           },
           "response": [
             {
-              "id": "1318f058-e1ef-4739-b058-e124897b2eba",
+              "id": "724668d4-a6c1-475c-97c0-9c1e58ad3f91",
               "name": "Updated table with QR data",
               "originalRequest": {
                 "url": {
@@ -9021,7 +9021,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aed372ba-c743-4a7d-ad1d-3dd5566d1dc9",
+              "id": "32edb562-c2b8-43c6-8945-e382474d3267",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -9077,7 +9077,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6c1c8129-7414-4406-b2a3-f1707bdd2323",
+              "id": "74f43413-3305-45ee-a6ee-f1ea03635f43",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -9133,7 +9133,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "500285fb-f424-475a-99aa-ca894f17578a",
+              "id": "a65418fc-4efb-4fbe-82e6-a20a46d36d1d",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -9189,7 +9189,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6a86b9e1-7621-46eb-98fd-83bbff340ffa",
+              "id": "43df7d8d-37d1-4e67-8ddd-dbd7568f3f1a",
               "name": "Table not found",
               "originalRequest": {
                 "url": {
@@ -9245,7 +9245,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "827f70e7-37d6-4eb3-9dd4-76126b388e5a",
+              "id": "a698f30b-5d2e-41a9-aa90-03e65aff9a66",
               "name": "Duplicate tableCode in cafe",
               "originalRequest": {
                 "url": {
@@ -9319,7 +9319,7 @@
           }
         },
         {
-          "id": "2601b9d3-fbd1-407b-a481-e30bad6f7f01",
+          "id": "e818ab64-28a3-49eb-9f17-fcacc66f223d",
           "name": "Rotate table QR token and return updated QR URL and image",
           "request": {
             "name": "Rotate table QR token and return updated QR URL and image",
@@ -9369,7 +9369,7 @@
           },
           "response": [
             {
-              "id": "7069780d-150d-42a9-bec3-b3d0966c541b",
+              "id": "d31f281a-939a-46d4-9b03-58aa8a971f85",
               "name": "Table with rotated qrToken, qrUrl, and qrDataUrl",
               "originalRequest": {
                 "url": {
@@ -9418,7 +9418,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c4d196b0-6a2a-455f-b43a-19bb67dfd0c9",
+              "id": "880eead1-6767-48ab-b46e-7084f9335f82",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -9467,7 +9467,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f7f9d11e-cce3-4821-9a1d-1a27a3a2ca1e",
+              "id": "1a7ff33c-5c39-417a-8271-ca8ed4acaaa6",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -9516,7 +9516,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "db51216f-2952-45ee-ad2f-9bafda755b28",
+              "id": "dcea87a5-a3d3-4f24-b7e2-e094b009ea46",
               "name": "Table not found",
               "originalRequest": {
                 "url": {
@@ -9585,7 +9585,7 @@
           }
         },
         {
-          "id": "5e595184-a131-4234-801f-c5dcea14daaa",
+          "id": "07a0169d-76e9-4fb8-8736-06041c1c474d",
           "name": "Owner & Manager live operations and revenue KPIs (today + active floor counts + top items)",
           "request": {
             "name": "Owner & Manager live operations and revenue KPIs (today + active floor counts + top items)",
@@ -9625,7 +9625,7 @@
           },
           "response": [
             {
-              "id": "0a578a76-c67f-45d4-becf-1e9c7d60f592",
+              "id": "6f6ab45b-6eea-4f6e-8813-5fc3a9d5e8f6",
               "name": "Today revenue, tax collected, payment breakdown, active tables, top-selling items, and recent closed bills",
               "originalRequest": {
                 "url": {
@@ -9664,7 +9664,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "afb291b7-768a-4995-8e65-51418af2420b",
+              "id": "cb88a970-3cd5-4cb3-8caf-d66cec48bb8c",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -9703,7 +9703,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aab07a24-6a83-406f-bec6-131fb8b1cce7",
+              "id": "32d71729-0d55-4bea-bede-5667a7323868",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -9763,7 +9763,7 @@
       "event": []
     },
     {
-      "id": "8d552960-1cef-4b58-87a7-f91af304b031",
+      "id": "f0283d1f-a507-4575-87cb-d60cc3b7d0f4",
       "name": "05. Customer QR & Orders",
       "description": {
         "content": "Public QR scan menu, multi-user table sessions, order batch placement, and running tax breakdown",
@@ -9771,7 +9771,7 @@
       },
       "item": [
         {
-          "id": "a1ccefe4-930c-40f2-8197-e2ecaeb13cbf",
+          "id": "f06eef68-e268-4ce4-923a-11a1385c676c",
           "name": "Public QR table lookup (branding, active menu with shared add-ons, open session)",
           "request": {
             "name": "Public QR table lookup (branding, active menu with shared add-ons, open session)",
@@ -9802,7 +9802,7 @@
           },
           "response": [
             {
-              "id": "844a9147-df99-4806-9cc3-cc9b689a7371",
+              "id": "92b1a9a2-625b-4775-a3fb-beb95e6205af",
               "name": "Cafe theme, table info, active menu, and activeSession",
               "originalRequest": {
                 "url": {
@@ -9842,7 +9842,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aed03604-959b-4cc0-aef0-5ce569d27c26",
+              "id": "4c02a0b5-9748-4c37-90e5-2ac727b06abe",
               "name": "CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -9882,7 +9882,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "09e15c32-a2ee-4c18-bd50-ac225e51dfa3",
+              "id": "fd223639-0522-4d85-811a-e527762b439c",
               "name": "Invalid or inactive table QR code",
               "originalRequest": {
                 "url": {
@@ -9949,7 +9949,7 @@
           }
         },
         {
-          "id": "a8c74cfe-14fd-48e3-a118-eb976b5e8def",
+          "id": "b0523f36-e76a-4954-8607-85d47ff44335",
           "name": "Customer Name + Phone entry to create or join an OPEN table session",
           "request": {
             "name": "Customer Name + Phone entry to create or join an OPEN table session",
@@ -9996,7 +9996,7 @@
           },
           "response": [
             {
-              "id": "4dedc78f-c9d0-46ff-877b-e0ac65bc4cad",
+              "id": "2a76dfac-0177-4c3b-b550-5df903ee3e56",
               "name": "Joined existing OPEN session",
               "originalRequest": {
                 "url": {
@@ -10045,7 +10045,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "da154a68-6000-486d-a41e-b85ad9bf2688",
+              "id": "8754d016-bbb7-46e0-854e-50eba544235a",
               "name": "Opened new table session",
               "originalRequest": {
                 "url": {
@@ -10094,7 +10094,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f08de235-866c-4e7d-925f-c0a9a91eedeb",
+              "id": "e20e6660-e018-458f-b0f9-7d8e8c41dce7",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -10143,7 +10143,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "08692e68-65dd-48e5-9be2-c87a57163c0d",
+              "id": "0ba28b70-763a-4850-b217-c3315c290579",
               "name": "CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -10192,7 +10192,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "79be47ca-40df-495f-a8ae-c7bb8d1431c6",
+              "id": "901ad2f3-e0cf-43bf-b709-23b5585a08e6",
               "name": "Invalid or inactive table QR code",
               "originalRequest": {
                 "url": {
@@ -10264,7 +10264,7 @@
           }
         },
         {
-          "id": "292b8a59-001a-4729-8543-71cad275124d",
+          "id": "cf4dcbad-18c2-4718-9f6b-6fe6d0a2d3a3",
           "name": "Place Order - Customer QR Batch",
           "request": {
             "name": "Place order batch (Customer QR pending order, Staff Walk-in, or Staff Direct Table Order)",
@@ -10303,7 +10303,7 @@
           },
           "response": [
             {
-              "id": "095ba42e-2b90-43f6-b107-8e708b9cb5f4",
+              "id": "90e76245-1709-4d57-8d7d-a8bc91cfdf19",
               "name": "Created order (emits order_created or order_accepted / direct_serve_ready / kds_new_order)",
               "originalRequest": {
                 "url": {
@@ -10341,7 +10341,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6e553638-5c10-42e5-a01f-778a78803e90",
+              "id": "fb2fa010-7aa9-4c25-b0c1-a96c84e0ce7b",
               "name": "Validation error or unavailable item/variant/add-on",
               "originalRequest": {
                 "url": {
@@ -10379,7 +10379,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4750bbf4-b623-464b-a212-4cfc7c8dc19c",
+              "id": "6926cbb7-00ea-4471-b093-43d62ee31b9a",
               "name": "CAFE_INACTIVE or unauthorized autoAccept",
               "originalRequest": {
                 "url": {
@@ -10417,7 +10417,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f47cab6c-58d4-45d3-9747-d2afb589f2b7",
+              "id": "4742d333-0a01-40d3-a15e-662ffa4c742c",
               "name": "Active open session not found",
               "originalRequest": {
                 "url": {
@@ -10476,7 +10476,7 @@
           }
         },
         {
-          "id": "292b8a59-001a-4729-8543-71cad275124d",
+          "id": "cf4dcbad-18c2-4718-9f6b-6fe6d0a2d3a3",
           "name": "Place Order - Staff Walk-In (autoAccept: true)",
           "request": {
             "name": "Place order batch (Customer QR pending order, Staff Walk-in, or Staff Direct Table Order)",
@@ -10525,7 +10525,7 @@
           },
           "response": [
             {
-              "id": "095ba42e-2b90-43f6-b107-8e708b9cb5f4",
+              "id": "90e76245-1709-4d57-8d7d-a8bc91cfdf19",
               "name": "Created order (emits order_created or order_accepted / direct_serve_ready / kds_new_order)",
               "originalRequest": {
                 "url": {
@@ -10563,7 +10563,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6e553638-5c10-42e5-a01f-778a78803e90",
+              "id": "fb2fa010-7aa9-4c25-b0c1-a96c84e0ce7b",
               "name": "Validation error or unavailable item/variant/add-on",
               "originalRequest": {
                 "url": {
@@ -10601,7 +10601,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4750bbf4-b623-464b-a212-4cfc7c8dc19c",
+              "id": "6926cbb7-00ea-4471-b093-43d62ee31b9a",
               "name": "CAFE_INACTIVE or unauthorized autoAccept",
               "originalRequest": {
                 "url": {
@@ -10639,7 +10639,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f47cab6c-58d4-45d3-9747-d2afb589f2b7",
+              "id": "4742d333-0a01-40d3-a15e-662ffa4c742c",
               "name": "Active open session not found",
               "originalRequest": {
                 "url": {
@@ -10698,7 +10698,7 @@
           }
         },
         {
-          "id": "072567bc-aed1-4544-9e89-241a5791d47f",
+          "id": "907f41ab-1f3d-4c75-8f26-fb2c63a87fdf",
           "name": "Get session orders and running food + item-level CGST/SGST breakdown (open-session grace enabled)",
           "request": {
             "name": "Get session orders and running food + item-level CGST/SGST breakdown (open-session grace enabled)",
@@ -10728,7 +10728,7 @@
           },
           "response": [
             {
-              "id": "45cd39f3-47c8-4c2e-a76d-a2b621c0ff94",
+              "id": "2d7cdb22-f0f2-46b3-baba-e177440bf8c7",
               "name": "Session details with foodSubtotal, foodTaxTotal, cgstAmount, sgstAmount, and runningFoodTotal",
               "originalRequest": {
                 "url": {
@@ -10767,7 +10767,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7303c4fa-0e27-4a13-9515-a69702aef093",
+              "id": "f70b141a-9f90-41a1-b02a-c539d4be9782",
               "name": "CAFE_INACTIVE (when session is not OPEN)",
               "originalRequest": {
                 "url": {
@@ -10806,7 +10806,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aedb9b30-1e69-4d38-bca3-075c63c15344",
+              "id": "cf2be52b-1c12-4520-ac06-3d0ddd382aea",
               "name": "Session not found",
               "originalRequest": {
                 "url": {
@@ -10863,7 +10863,7 @@
           }
         },
         {
-          "id": "80ca6656-ec48-40c4-8448-b17c82518b76",
+          "id": "cae83f73-5238-4c93-b180-9c170175ad25",
           "name": "Get enriched session bill (customer wallet, food + pool table charges, CGST/SGST & UPI URI)",
           "request": {
             "name": "Get enriched session bill (customer wallet, food + pool table charges, CGST/SGST & UPI URI)",
@@ -10894,7 +10894,7 @@
           },
           "response": [
             {
-              "id": "6cbc3000-fb89-488d-9afc-6fc2f10c3aee",
+              "id": "1b1cf845-4dc2-4d87-a13b-30dd6add5bf1",
               "name": "Unified session bill breakdown and dynamic upiUri",
               "originalRequest": {
                 "url": {
@@ -10934,7 +10934,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "bed10c92-9593-4c51-ac3b-2b4a94cd682a",
+              "id": "c8959714-9cd6-43f9-b930-a135da4c1658",
               "name": "Session not found",
               "originalRequest": {
                 "url": {
@@ -10992,7 +10992,7 @@
           }
         },
         {
-          "id": "04c75a45-8916-467f-88fe-e90f00740967",
+          "id": "3e69db89-945f-48c7-85de-c83fec67c79d",
           "name": "Get printable receipt payload (OPEN pro-forma or CLOSED tax invoice with cafe printer settings & GSTIN)",
           "request": {
             "name": "Get printable receipt payload (OPEN pro-forma or CLOSED tax invoice with cafe printer settings & GSTIN)",
@@ -11037,7 +11037,7 @@
           },
           "response": [
             {
-              "id": "3af3aacd-23f9-4234-a71c-d891b32f6b70",
+              "id": "059f61b9-c095-499d-9176-e27481706338",
               "name": "Receipt data with cafe printer settings, itemized lines, poolLogs, and totals",
               "originalRequest": {
                 "url": {
@@ -11091,7 +11091,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "906d844b-e42c-4790-b8a0-d4566aeeed6e",
+              "id": "3a27ffa8-e96b-4eb1-a877-4145dc6a8f80",
               "name": "SESSION_NOT_FOUND",
               "originalRequest": {
                 "url": {
@@ -11163,7 +11163,7 @@
           }
         },
         {
-          "id": "fb778f22-af70-4c24-a299-dd6827262dc9",
+          "id": "0ea6781d-7a63-4d69-9397-1261fe211e18",
           "name": "Close & settle an OPEN table or takeaway session (creates Payment, frees table & unmerges children)",
           "request": {
             "name": "Close & settle an OPEN table or takeaway session (creates Payment, frees table & unmerges children)",
@@ -11231,7 +11231,7 @@
           },
           "response": [
             {
-              "id": "ca6ca618-f16b-4101-80b8-cb00afd2e13b",
+              "id": "8e1bcf3e-db86-4a70-9b42-3d8f2ec40cb6",
               "name": "Closed session, created Payment record, and tax breakdown (audits SESSION_CLOSED; emits floor_updated & session_updated)",
               "originalRequest": {
                 "url": {
@@ -11293,7 +11293,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "cf936007-0e4d-491d-8fc2-fe4e832734c7",
+              "id": "eefa2e0a-3b40-492c-9853-33a39a2d8551",
               "name": "UNSERVED_ITEMS_EXIST (pending/unserved items remain), session already closed, or invalid payment method",
               "originalRequest": {
                 "url": {
@@ -11355,7 +11355,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "39682348-cc5b-497b-b808-0653cf6bd0c9",
+              "id": "d8bd4a80-42b3-4815-b670-3f181f8c3816",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -11417,7 +11417,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c0750c64-8d08-4961-84fe-a12c40666fb2",
+              "id": "aaf4ef67-6125-454f-bedc-6d25bffc1f71",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -11479,7 +11479,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f749c4c5-3399-4ae2-93ef-383271d0e70a",
+              "id": "e5be140e-989c-477e-83f4-13b96d723018",
               "name": "Session not found",
               "originalRequest": {
                 "url": {
@@ -11559,7 +11559,7 @@
           }
         },
         {
-          "id": "7a1e0f74-b326-4784-a56b-837c596811d1",
+          "id": "142373b1-4e13-41d1-af8b-0c921efb5c17",
           "name": "Unified checkout alias for closing & settling Food + Pool + GST session",
           "request": {
             "name": "Unified checkout alias for closing & settling Food + Pool + GST session",
@@ -11617,7 +11617,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"method\": \"CARD\"\n}",
+              "raw": "{\n  \"method\": \"CASH\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -11627,7 +11627,7 @@
           },
           "response": [
             {
-              "id": "61e83691-7caf-45cc-b62a-ee9e670d51d6",
+              "id": "ebf2f45a-f6da-4f5c-afab-daae5854c499",
               "name": "Settled Payment & CLOSED session",
               "originalRequest": {
                 "url": {
@@ -11668,7 +11668,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"method\": \"CARD\"\n}",
+                  "raw": "{\n  \"method\": \"CASH\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11689,7 +11689,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "94ce0a78-5ba3-44d8-9dcc-efc2f39b2224",
+              "id": "faaf4643-3bf7-4cda-9e7d-be66c2804d09",
               "name": "UNSERVED_ITEMS_EXIST or ACTIVE_POOL_TIMER_EXISTS",
               "originalRequest": {
                 "url": {
@@ -11730,7 +11730,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"method\": \"CARD\"\n}",
+                  "raw": "{\n  \"method\": \"CASH\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11772,7 +11772,7 @@
       "event": []
     },
     {
-      "id": "4d3f452c-f9fa-4802-a147-c2b1e7cb536f",
+      "id": "1c462f74-fd16-43d6-a2a1-8223f2ebe7f9",
       "name": "06. Waiter & Audit",
       "description": {
         "content": "Waiter queue, order accept/reject, PIN-protected cancellations, and direct-serve / item serve audit trail",
@@ -11780,7 +11780,7 @@
       },
       "item": [
         {
-          "id": "38a5a6af-2bfc-48f0-a332-689513a4fc04",
+          "id": "6ce4d8ae-5dac-469e-ae5e-a582fc60f969",
           "name": "Waiter dashboard (pendingOrders, readyToServeItems including direct-serve, and floorTables)",
           "request": {
             "name": "Waiter dashboard (pendingOrders, readyToServeItems including direct-serve, and floorTables)",
@@ -11820,7 +11820,7 @@
           },
           "response": [
             {
-              "id": "95726e01-792f-4e4f-a64a-9342cf77e42c",
+              "id": "d9602033-3aff-4214-bfe2-2d09a763773c",
               "name": "Waiter dashboard payload",
               "originalRequest": {
                 "url": {
@@ -11859,7 +11859,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "33561ecc-1f74-4457-9859-3cab80f17735",
+              "id": "eda6da08-9fed-472d-b483-18098b073e8d",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -11898,7 +11898,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "292ec060-596a-4945-884c-81ed562ab3b2",
+              "id": "a77ccf3d-4230-4d2d-84c7-03806c149445",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -11955,7 +11955,7 @@
           }
         },
         {
-          "id": "d84feda9-665d-454d-96e7-ac13a0e7fbf6",
+          "id": "da977e85-787c-48e1-aabc-f5ea70775e06",
           "name": "Accept pending order (routes kitchen items to KDS and direct-serve items to READY)",
           "request": {
             "name": "Accept pending order (routes kitchen items to KDS and direct-serve items to READY)",
@@ -12004,7 +12004,7 @@
           },
           "response": [
             {
-              "id": "a4a82681-4ee6-4e30-9540-7d63152896fc",
+              "id": "b6b7b1e2-c78f-45d8-a7cf-95aed99750de",
               "name": "Accepted order (audits ORDER_ACCEPTED; emits kds_new_order & direct_serve_ready)",
               "originalRequest": {
                 "url": {
@@ -12052,7 +12052,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "8e1d2c44-f5e9-4f9b-a6d1-fe0e05793091",
+              "id": "fc10c7df-3af3-42a2-93f3-bed896978c02",
               "name": "Invalid order state",
               "originalRequest": {
                 "url": {
@@ -12100,7 +12100,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "33752900-8855-4fb1-b00e-e780bf32b214",
+              "id": "ac357fa8-1b7f-4d9b-ba53-c06fd9cfee7c",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -12148,7 +12148,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c1a2f5b5-05f9-4036-9004-5d96b7773191",
+              "id": "296435e0-6589-470e-9009-3963a5166466",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -12196,7 +12196,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2df2fa0b-e3e5-4c09-b5f1-3e54b4a899ba",
+              "id": "7aa455f6-912d-4ebc-a9a3-43c38ef431e6",
               "name": "Order not found",
               "originalRequest": {
                 "url": {
@@ -12264,7 +12264,7 @@
           }
         },
         {
-          "id": "686a7b04-a632-402b-9dcb-6622023020be",
+          "id": "959e71e0-04c4-4650-a3b6-93b6fe548ee3",
           "name": "Reject pending order",
           "request": {
             "name": "Reject pending order",
@@ -12326,7 +12326,7 @@
           },
           "response": [
             {
-              "id": "3b05dd51-b067-4891-ae23-071c680e5643",
+              "id": "9b1e954b-64f8-4251-acf3-141ccdec5ce1",
               "name": "Rejected order (audits ORDER_REJECTED)",
               "originalRequest": {
                 "url": {
@@ -12382,7 +12382,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "b3e4ae4f-cb9b-48b1-a5c1-520b51df2d46",
+              "id": "11b5a048-f152-4860-a3d1-cc663c6c22ce",
               "name": "Order is not in PENDING_WAITER state",
               "originalRequest": {
                 "url": {
@@ -12438,7 +12438,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "108a6f1f-9208-4415-adcd-62924ac385c8",
+              "id": "4dcd59a9-fc2d-465c-91a8-3e6b98a826d7",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -12494,7 +12494,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "ca5fe755-5a69-4262-8dbc-7ec3ba52fa0b",
+              "id": "3bb2bfc9-c1ed-490f-bdec-a1943036d4b7",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -12550,7 +12550,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aa747b66-ebd8-42ae-8a00-543c35d9a632",
+              "id": "bb3524d9-ccb7-432e-816b-1c0f384ee511",
               "name": "Order not found",
               "originalRequest": {
                 "url": {
@@ -12624,7 +12624,7 @@
           }
         },
         {
-          "id": "30233990-e15a-4ba1-971c-5b9b8df2404b",
+          "id": "7762b4ec-bbb2-4a56-af0a-d65591a22471",
           "name": "Mark READY item (kitchen or direct-serve) as SERVED with waiter audit trail",
           "request": {
             "name": "Mark READY item (kitchen or direct-serve) as SERVED with waiter audit trail",
@@ -12673,7 +12673,7 @@
           },
           "response": [
             {
-              "id": "a9305d64-7391-4660-ade9-8ffff3ae07ff",
+              "id": "b2ca59ca-26fe-4477-b3ef-369ee50f8461",
               "name": "Item marked SERVED with servedByUserId & servedAt (audits ITEM_SERVED)",
               "originalRequest": {
                 "url": {
@@ -12721,7 +12721,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7431a08e-71cd-4a80-9bfe-d3cdb4b048ef",
+              "id": "26d3a584-39f9-4b78-acc7-ab9aa61a6f39",
               "name": "Order not accepted, item cancelled, or already served",
               "originalRequest": {
                 "url": {
@@ -12769,7 +12769,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3410fb4d-016a-4e5b-9faa-9d68089a11eb",
+              "id": "7f6b417f-67f1-46fb-9818-f1e67a8a744f",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -12817,7 +12817,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d03f2f85-7a2e-4abd-8017-6afdcf096268",
+              "id": "60a487e1-55a2-49a4-8060-e62846f88221",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -12865,7 +12865,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "57634e10-7a8d-4831-99df-d31bde4d8a32",
+              "id": "4d92d52a-1a24-445a-ad23-1e8234aea46c",
               "name": "Order item not found",
               "originalRequest": {
                 "url": {
@@ -12931,7 +12931,7 @@
           }
         },
         {
-          "id": "a67ad9fe-e772-4ad6-b19b-81995609f0af",
+          "id": "78bd2d46-04dd-488f-bfde-132ff3b254ad",
           "name": "PIN-protected cancellation of a single order item",
           "request": {
             "name": "PIN-protected cancellation of a single order item",
@@ -12993,7 +12993,7 @@
           },
           "response": [
             {
-              "id": "9e746e40-85c3-4d90-ab7a-6697c5776ca2",
+              "id": "2648c823-7281-44cb-a426-fe81cb6203ae",
               "name": "Item cancelled (audits ORDER_ITEM_CANCELLED; emits kds_item_cancelled)",
               "originalRequest": {
                 "url": {
@@ -13049,7 +13049,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7d270938-5669-4d15-ac53-71fb2fb290b0",
+              "id": "a7707104-8865-4d85-a91c-80158f98181f",
               "name": "Validation error or already cancelled",
               "originalRequest": {
                 "url": {
@@ -13105,7 +13105,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9bbafcd3-8113-4080-a710-b97586d2528f",
+              "id": "e6df2bd6-56c1-478f-a133-9a441b9ec299",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -13161,7 +13161,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7706e3e3-1b5c-4c36-a693-438114bf1ffd",
+              "id": "64097ef3-5609-4245-aa02-7f149276bbe3",
               "name": "INVALID_CANCEL_PIN or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -13217,7 +13217,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9e770a9d-9279-424c-8a2b-37c65d86ebb6",
+              "id": "b5e933f4-0a7b-43f6-aee7-0f0cce058cf4",
               "name": "Order item not found",
               "originalRequest": {
                 "url": {
@@ -13291,7 +13291,7 @@
           }
         },
         {
-          "id": "28b6c552-2887-4035-98e5-d469a98e40c0",
+          "id": "54373a93-fca7-49c2-890f-f3c3ab229874",
           "name": "PIN-protected full order cancellation",
           "request": {
             "name": "PIN-protected full order cancellation",
@@ -13353,7 +13353,7 @@
           },
           "response": [
             {
-              "id": "bd3d1399-f95d-4dbf-aeb2-76ae07fd0207",
+              "id": "30d64b10-c01e-46a2-8473-17742f8cca3d",
               "name": "Order cancelled (audits ORDER_CANCELLED; emits order_cancelled)",
               "originalRequest": {
                 "url": {
@@ -13409,7 +13409,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "b8d26d9d-4524-416f-9ae4-a7c302e2a6ce",
+              "id": "14c5bb0a-f346-4b4c-8918-0e273d7ce4ec",
               "name": "Validation error or already cancelled",
               "originalRequest": {
                 "url": {
@@ -13465,7 +13465,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "2cc8df45-e2fd-4301-842f-d5704a7eae12",
+              "id": "75c137a0-7bd1-4006-9659-5132ce1aec72",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -13521,7 +13521,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "10aa708a-8566-42b4-bf7e-9efc6b84c855",
+              "id": "f17bc02f-ad13-40b0-94d5-f4a132ae7501",
               "name": "INVALID_CANCEL_PIN or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -13577,7 +13577,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "aa82d0bc-83a9-46b3-bbdc-48a78342e557",
+              "id": "4da0529e-5535-4a4c-b145-923fb9eec4df",
               "name": "Order not found",
               "originalRequest": {
                 "url": {
@@ -13651,7 +13651,7 @@
           }
         },
         {
-          "id": "69e3791a-7dd3-481c-8e98-063a5531edaa",
+          "id": "0ae89337-86b3-473b-92c4-0575aa9a106d",
           "name": "Merge source tables into primary table and consolidate active sessions",
           "request": {
             "name": "Merge source tables into primary table and consolidate active sessions",
@@ -13704,7 +13704,7 @@
           },
           "response": [
             {
-              "id": "88f7129d-e279-43bf-ab01-b87239f5cd97",
+              "id": "77f391e3-2775-4424-bae8-6beed6fb3d04",
               "name": "Merged tables (audits TABLES_MERGED; emits floor_updated)",
               "originalRequest": {
                 "url": {
@@ -13751,7 +13751,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "1a1671ac-17c0-42e2-9e01-7dfc6adb798c",
+              "id": "0691d379-88c5-4d48-a4bd-74423bb9a79f",
               "name": "Invalid merge or table already merged",
               "originalRequest": {
                 "url": {
@@ -13798,7 +13798,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d6cccaf0-4d3d-4044-bacd-c43d29098eba",
+              "id": "7619b0e6-5ec3-41cf-89c4-713d4428dd11",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -13845,7 +13845,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "cc3785e6-aee6-4095-bbf2-2be546be822e",
+              "id": "159f0c13-5168-42fd-85a2-69e35847c331",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -13892,7 +13892,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "97a5e002-19f0-41f3-ad55-69511f65304f",
+              "id": "8ef05006-f969-4abf-8c1a-19015491bb31",
               "name": "One or more tables not found",
               "originalRequest": {
                 "url": {
@@ -13957,7 +13957,7 @@
           }
         },
         {
-          "id": "95d89865-6862-4c41-bcea-fffcb424f0d8",
+          "id": "e0ca6205-551e-49b7-aa91-d13099bf204e",
           "name": "Unmerge a child table and optionally move selected items into a new split session",
           "request": {
             "name": "Unmerge a child table and optionally move selected items into a new split session",
@@ -14010,7 +14010,7 @@
           },
           "response": [
             {
-              "id": "e40a821d-bca7-4e3b-8a83-68dee9408d28",
+              "id": "cd03211a-1e05-4511-ac83-d883e8fc71aa",
               "name": "Split table (audits TABLES_SPLIT; emits floor_updated)",
               "originalRequest": {
                 "url": {
@@ -14057,7 +14057,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "20d91bed-04e8-417d-86c5-dd0515454364",
+              "id": "8a9b199a-9b6a-4686-acc6-1c9692e7a979",
               "name": "Validation error or table not merged",
               "originalRequest": {
                 "url": {
@@ -14104,7 +14104,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a01e32ac-8d3e-4be0-b0ba-9ee46538b519",
+              "id": "1bf7efc7-662f-4ccc-99a7-798f03c14900",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -14151,7 +14151,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "74cd714d-2776-4cf2-b720-00c974313d5f",
+              "id": "f58ee6a6-a320-4902-a6de-273e1fee7738",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -14198,7 +14198,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "4329c7a8-bb4a-4cb2-9365-8d1ce0628341",
+              "id": "0fc889ed-82d9-462c-b201-cfbc1c870d90",
               "name": "Primary or target table not found",
               "originalRequest": {
                 "url": {
@@ -14263,7 +14263,7 @@
           }
         },
         {
-          "id": "0173ba42-8c6d-4b69-aec6-8ef15edfa083",
+          "id": "6ea527bc-8c4c-4dac-b901-61e42ff53154",
           "name": "Transfer an OPEN session from one table to an empty, active destination table",
           "request": {
             "name": "Transfer an OPEN session from one table to an empty, active destination table",
@@ -14316,7 +14316,7 @@
           },
           "response": [
             {
-              "id": "231256c6-cbdc-4659-b4c0-bba1256eafd8",
+              "id": "8893bc79-4419-4b1c-aa7f-b01a6c849319",
               "name": "Transferred session (audits TABLE_TRANSFER; emits floor_updated & session_updated)",
               "originalRequest": {
                 "url": {
@@ -14363,7 +14363,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f0c750f1-283d-4781-babb-725546366b33",
+              "id": "60bf40bb-728e-419c-915e-bf8c1adf28c8",
               "name": "No open session, inactive table, or merged destination table",
               "originalRequest": {
                 "url": {
@@ -14410,7 +14410,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e35e3de1-2f8a-4fc4-8f33-7042a1482c22",
+              "id": "5a3a0fc3-972f-4bc6-afa0-6c661bbfb001",
               "name": "Table not found",
               "originalRequest": {
                 "url": {
@@ -14457,7 +14457,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "9e3ebffe-016e-4c79-b4c6-3b5acfb51e43",
+              "id": "9c15a6b4-095b-45b7-aab4-c53d2ca3b22c",
               "name": "Destination table already occupied",
               "originalRequest": {
                 "url": {
@@ -14522,7 +14522,7 @@
           }
         },
         {
-          "id": "a7de7638-d3c6-48bb-a704-d53ff98929bf",
+          "id": "70a28f13-574e-4b11-972b-cb667a873730",
           "name": "Create a takeaway session (TW-xxx) and auto-accepted order batch",
           "request": {
             "name": "Create a takeaway session (TW-xxx) and auto-accepted order batch",
@@ -14575,7 +14575,7 @@
           },
           "response": [
             {
-              "id": "78e4413b-5484-4395-b6d9-67ebd452cc1c",
+              "id": "0a7066b7-32fb-4300-a3f3-05ad6da8bb5f",
               "name": "Takeaway session and accepted order created (audits TAKEAWAY_ORDER_CREATED)",
               "originalRequest": {
                 "url": {
@@ -14622,7 +14622,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "0e495bee-e93f-420c-bec4-d68289dfc232",
+              "id": "3f4fd7b5-d0db-4c00-bbb6-8124ef0b4dc5",
               "name": "Validation error or unavailable item",
               "originalRequest": {
                 "url": {
@@ -14669,7 +14669,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "60e4a155-ed51-4b91-80aa-634ae7ed92bc",
+              "id": "12c43da8-970b-40bc-bce0-cacccf89c4a7",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -14716,7 +14716,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6176ff42-a9a5-4c50-ab5d-ffb81709b647",
+              "id": "7f6fa600-fae1-4ed5-a716-3782256a65b0",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -14781,7 +14781,7 @@
           }
         },
         {
-          "id": "d6903b65-4c06-4588-a152-09b3e313e7a0",
+          "id": "f33bc6c7-e9bb-4a64-ad0d-05f5234de881",
           "name": "Waiter or Manager edit active order (add items or update quantities/notes)",
           "request": {
             "name": "Waiter or Manager edit active order (add items or update quantities/notes)",
@@ -14843,7 +14843,7 @@
           },
           "response": [
             {
-              "id": "9b64ff09-9c98-4f4a-ac0e-5a4c9b44592c",
+              "id": "f71b7722-45eb-4096-a9e2-b19f7dad5e30",
               "name": "Updated order (audits ORDER_ITEMS_EDITED / ORDER_ITEM_QTY_REDUCED and restores recipe stock; emits order_updated, kds_new_order & session_updated)",
               "originalRequest": {
                 "url": {
@@ -14899,7 +14899,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "7d549779-84dc-4c08-b555-51bb79cb3f19",
+              "id": "c4fbc272-721b-4c66-8836-636e3ae4e9b3",
               "name": "Validation error, quantity < 1, REASON_REQUIRED, or order not editable",
               "originalRequest": {
                 "url": {
@@ -14955,7 +14955,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c3261b9e-9069-46ac-bf5e-89efcfc88a4c",
+              "id": "a4370aa2-0e41-4c80-9041-cd61ae6a60e0",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -15011,7 +15011,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6050e961-744c-4e3f-9009-ceaaa0aa7400",
+              "id": "e0681e31-f58b-4004-9bab-a1f56964a206",
               "name": "Forbidden, PIN_REQUIRED_FOR_REDUCTION, or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -15067,7 +15067,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "e9564ad0-f695-4dda-b2a2-07e89329455b",
+              "id": "85a15771-a76f-4803-b8c9-4034212b7c36",
               "name": "Order not found",
               "originalRequest": {
                 "url": {
@@ -15144,7 +15144,7 @@
       "event": []
     },
     {
-      "id": "7d116f2a-d004-4536-a4d3-e3ffaf9fe1ac",
+      "id": "4a13b690-e699-44d6-a325-1cb322e86e71",
       "name": "07. Kitchen Display (KDS)",
       "description": {
         "content": "Kitchen ticket queue (SINGLE, VEG_NONVEG, CATEGORY_SPLIT) and status transitions",
@@ -15152,7 +15152,7 @@
       },
       "item": [
         {
-          "id": "fbce2ae6-4ebc-405f-a8df-c8b11d400326",
+          "id": "a0795e65-0a1d-4776-8e7a-788f5c001794",
           "name": "Fetch active kitchen items (excludes requiresKitchen=false) grouped by cafe.kdsMode",
           "request": {
             "name": "Fetch active kitchen items (excludes requiresKitchen=false) grouped by cafe.kdsMode",
@@ -15192,7 +15192,7 @@
           },
           "response": [
             {
-              "id": "f27ca39f-7969-4812-8ff4-26b4a1ba6f76",
+              "id": "3e3aa730-a1ef-4042-88a7-f07c80975cd6",
               "name": "KDS queue grouped by SINGLE, VEG_NONVEG, or CATEGORY_SPLIT",
               "originalRequest": {
                 "url": {
@@ -15231,7 +15231,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "896ea3f2-def2-46c8-9b03-eca62a519788",
+              "id": "457d4044-ccea-483e-b231-1867e5919841",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -15270,7 +15270,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a826ce53-68c0-42c5-8219-436360aac502",
+              "id": "d277d0da-4336-425c-8a82-16dc0c47f60c",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -15330,7 +15330,7 @@
           }
         },
         {
-          "id": "6d2200db-c2c1-47aa-b837-58567e22613c",
+          "id": "7eb404b7-48a8-46f3-887e-3b6116e090ae",
           "name": "Update KDS Item Status -> PREPARING",
           "request": {
             "name": "Transition KDS item status (QUEUED -> PREPARING -> READY -> SERVED)",
@@ -15393,7 +15393,7 @@
           },
           "response": [
             {
-              "id": "979d16c7-9b74-4006-a232-2c71d948bf97",
+              "id": "1e3180fd-1c28-4db7-8dae-0b1016d70178",
               "name": "Updated KDS item (audits ITEM_SERVED when SERVED; emits kds_item_updated)",
               "originalRequest": {
                 "url": {
@@ -15450,7 +15450,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a468c57a-c340-4d7f-913b-f9c3829b1d6b",
+              "id": "94661c24-ae4c-4b3b-b3af-1777ae0188a6",
               "name": "INVALID_STATUS_TRANSITION or ORDER_NOT_ACCEPTED",
               "originalRequest": {
                 "url": {
@@ -15507,7 +15507,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "adfbd949-3284-4930-8dcf-2181ae0b7229",
+              "id": "5846e569-0764-42b1-8632-91e3b2ece555",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -15564,7 +15564,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "72755158-710d-4132-b466-058633392710",
+              "id": "c850e034-937d-433c-b1c7-da7873c16aac",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -15621,7 +15621,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "02d12fa2-5a74-4b07-980d-5c9c3898dab8",
+              "id": "72f05933-e11b-4bb0-86e9-7a563c2f91d8",
               "name": "KDS item not found",
               "originalRequest": {
                 "url": {
@@ -15696,7 +15696,7 @@
           }
         },
         {
-          "id": "6d2200db-c2c1-47aa-b837-58567e22613c",
+          "id": "7eb404b7-48a8-46f3-887e-3b6116e090ae",
           "name": "Update KDS Item Status -> READY",
           "request": {
             "name": "Transition KDS item status (QUEUED -> PREPARING -> READY -> SERVED)",
@@ -15759,7 +15759,7 @@
           },
           "response": [
             {
-              "id": "979d16c7-9b74-4006-a232-2c71d948bf97",
+              "id": "1e3180fd-1c28-4db7-8dae-0b1016d70178",
               "name": "Updated KDS item (audits ITEM_SERVED when SERVED; emits kds_item_updated)",
               "originalRequest": {
                 "url": {
@@ -15816,7 +15816,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a468c57a-c340-4d7f-913b-f9c3829b1d6b",
+              "id": "94661c24-ae4c-4b3b-b3af-1777ae0188a6",
               "name": "INVALID_STATUS_TRANSITION or ORDER_NOT_ACCEPTED",
               "originalRequest": {
                 "url": {
@@ -15873,7 +15873,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "adfbd949-3284-4930-8dcf-2181ae0b7229",
+              "id": "5846e569-0764-42b1-8632-91e3b2ece555",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -15930,7 +15930,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "72755158-710d-4132-b466-058633392710",
+              "id": "c850e034-937d-433c-b1c7-da7873c16aac",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -15987,7 +15987,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "02d12fa2-5a74-4b07-980d-5c9c3898dab8",
+              "id": "72f05933-e11b-4bb0-86e9-7a563c2f91d8",
               "name": "KDS item not found",
               "originalRequest": {
                 "url": {
@@ -16062,7 +16062,7 @@
           }
         },
         {
-          "id": "6d2200db-c2c1-47aa-b837-58567e22613c",
+          "id": "7eb404b7-48a8-46f3-887e-3b6116e090ae",
           "name": "Update KDS Item Status -> SERVED",
           "request": {
             "name": "Transition KDS item status (QUEUED -> PREPARING -> READY -> SERVED)",
@@ -16125,7 +16125,7 @@
           },
           "response": [
             {
-              "id": "979d16c7-9b74-4006-a232-2c71d948bf97",
+              "id": "1e3180fd-1c28-4db7-8dae-0b1016d70178",
               "name": "Updated KDS item (audits ITEM_SERVED when SERVED; emits kds_item_updated)",
               "originalRequest": {
                 "url": {
@@ -16182,7 +16182,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "a468c57a-c340-4d7f-913b-f9c3829b1d6b",
+              "id": "94661c24-ae4c-4b3b-b3af-1777ae0188a6",
               "name": "INVALID_STATUS_TRANSITION or ORDER_NOT_ACCEPTED",
               "originalRequest": {
                 "url": {
@@ -16239,7 +16239,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "adfbd949-3284-4930-8dcf-2181ae0b7229",
+              "id": "5846e569-0764-42b1-8632-91e3b2ece555",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -16296,7 +16296,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "72755158-710d-4132-b466-058633392710",
+              "id": "c850e034-937d-433c-b1c7-da7873c16aac",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -16353,7 +16353,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "02d12fa2-5a74-4b07-980d-5c9c3898dab8",
+              "id": "72f05933-e11b-4bb0-86e9-7a563c2f91d8",
               "name": "KDS item not found",
               "originalRequest": {
                 "url": {
@@ -16431,7 +16431,7 @@
       "event": []
     },
     {
-      "id": "c355f5cd-424f-49cb-8019-533671d5ca8c",
+      "id": "eeda18fd-feae-4eaa-b911-f480d49c6df4",
       "name": "08. Pool Wallet & Billing",
       "description": {
         "content": "QR-level prepaid minute wallet top-ups, staff approval/rejection, and direct counter recharges",
@@ -16439,7 +16439,7 @@
       },
       "item": [
         {
-          "id": "e9931f2e-3a07-47a0-9080-3a71dcca257d",
+          "id": "c456fa90-80aa-4dbf-b7ca-db35e0861e0b",
           "name": "Guest QR top-up request (creates PENDING WalletTransaction & dynamic UPI URI)",
           "request": {
             "name": "Guest QR top-up request (creates PENDING WalletTransaction & dynamic UPI URI)",
@@ -16487,7 +16487,7 @@
           },
           "response": [
             {
-              "id": "7e5bcae6-6665-4add-b90d-2606dc4ec117",
+              "id": "36495fdc-621f-403e-bba6-050777fa8893",
               "name": "Created PENDING WalletTransaction + upiUri (emits wallet_topup_requested to counter & waiters)",
               "originalRequest": {
                 "url": {
@@ -16537,7 +16537,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6f7eb5a1-8cdc-42db-bcbb-e4cd2d93b53a",
+              "id": "09e83482-d638-44a2-b1c9-b16d6211c447",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -16587,7 +16587,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "fd1e1593-0ad4-45d6-9ca5-715265c88391",
+              "id": "0e21d74c-d90f-441f-96e9-800c364eb431",
               "name": "CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -16637,7 +16637,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "347442f4-7b4e-404e-8d18-3b3abe9083e3",
+              "id": "c0d0f893-50be-49f4-859a-41fe49d5cc6b",
               "name": "Table or customer not found",
               "originalRequest": {
                 "url": {
@@ -16707,7 +16707,7 @@
           }
         },
         {
-          "id": "c23916c9-e427-429e-a48b-25bd24cbc3d3",
+          "id": "8bc29450-cb5b-4815-8929-fafb59954a06",
           "name": "Public QR wallet balance & recent transaction history (requires sessionId or qrToken belonging to the customer cafe)",
           "request": {
             "name": "Public QR wallet balance & recent transaction history (requires sessionId or qrToken belonging to the customer cafe)",
@@ -16750,7 +16750,7 @@
           },
           "response": [
             {
-              "id": "fa4800c7-c111-446e-bab9-6c93c4c5b2db",
+              "id": "ec7137ab-a77a-4265-b135-a3503a70b8f1",
               "name": "Customer poolWalletMinutes and recent walletTxs",
               "originalRequest": {
                 "url": {
@@ -16800,7 +16800,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "61f2e4c5-e416-4e42-bdba-67039cc36035",
+              "id": "f883c8c4-1bd9-4bc2-9313-8263ea4259f6",
               "name": "WALLET_VERIFICATION_REQUIRED (missing sessionId and qrToken)",
               "originalRequest": {
                 "url": {
@@ -16850,7 +16850,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "844b3678-ff0d-46d4-b9a8-68bd37edec4a",
+              "id": "79a9bbb1-ad05-4b3a-88d0-bcce380b8ec7",
               "name": "FORBIDDEN (sessionId or qrToken does not belong to customer cafe)",
               "originalRequest": {
                 "url": {
@@ -16900,7 +16900,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "0f10345d-524b-4ccc-9a9a-6ce08a01d865",
+              "id": "9e767e53-b7c3-4580-b662-df8a7d089677",
               "name": "Customer not found",
               "originalRequest": {
                 "url": {
@@ -16968,7 +16968,7 @@
           }
         },
         {
-          "id": "b91b2d8a-1c8e-4bcd-baf3-c2a765caeae8",
+          "id": "526ea4bf-a1b6-4477-9f4b-48bfef465676",
           "name": "List all PENDING QR wallet top-up requests for the cafe",
           "request": {
             "name": "List all PENDING QR wallet top-up requests for the cafe",
@@ -17008,7 +17008,7 @@
           },
           "response": [
             {
-              "id": "5ea863d6-220d-4d98-9fa9-5bed8c6dd72c",
+              "id": "56590173-d8e9-412d-ab41-171ad6700d4c",
               "name": "Pending WalletTransaction rows with customer & table info",
               "originalRequest": {
                 "url": {
@@ -17047,7 +17047,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f5e4159f-7011-41f7-8ba8-645f1097c0a7",
+              "id": "37968acc-6f1f-43ce-b397-b4b67387542b",
               "name": "Unauthorized",
               "originalRequest": {
                 "url": {
@@ -17086,7 +17086,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "17151dc0-d996-4a9c-9ef6-3bd15d445fad",
+              "id": "2ac24bc3-d435-4db3-9bde-863d6956ce9d",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -17143,7 +17143,7 @@
           }
         },
         {
-          "id": "b2044cd7-db87-4d7d-b239-e8a21cd0c8a8",
+          "id": "25426de2-6723-4a30-a7c0-edaecaa05ac0",
           "name": "Approve pending QR wallet top-up and atomically credit poolWalletMinutes",
           "request": {
             "name": "Approve pending QR wallet top-up and atomically credit poolWalletMinutes",
@@ -17198,7 +17198,7 @@
           },
           "response": [
             {
-              "id": "c2859661-c168-49ba-b51e-7950e25567df",
+              "id": "a98ffcf7-2976-40e7-848d-1efbabfd1f68",
               "name": "Approved transaction & updated customer balance (audits WALLET_RECHARGE_APPROVED; emits wallet_updated)",
               "originalRequest": {
                 "url": {
@@ -17252,7 +17252,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "3d1eb5ff-bdda-4363-80bd-0cfc50226b5c",
+              "id": "438bddd8-6262-4c23-abff-cb3acc235356",
               "name": "INVALID_TX_STATUS (not PENDING)",
               "originalRequest": {
                 "url": {
@@ -17306,7 +17306,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "1492ac80-3381-4042-b67e-9e33e676cb9d",
+              "id": "abe12dae-8908-441b-862c-5baa1d4944c8",
               "name": "Wallet top-up request not found",
               "originalRequest": {
                 "url": {
@@ -17378,7 +17378,7 @@
           }
         },
         {
-          "id": "09eb42d6-b92d-45c5-b30c-8221a93d0a76",
+          "id": "43bbbded-4b36-4ccb-969a-99770a2d50c9",
           "name": "Reject pending QR wallet top-up without crediting minutes",
           "request": {
             "name": "Reject pending QR wallet top-up without crediting minutes",
@@ -17440,7 +17440,7 @@
           },
           "response": [
             {
-              "id": "6d949893-9ec7-46cd-8ed5-d8c3b6561fe3",
+              "id": "4c767856-e6dc-4892-b4c9-f5981d22c594",
               "name": "Rejected transaction (audits WALLET_RECHARGE_REJECTED; emits wallet_updated)",
               "originalRequest": {
                 "url": {
@@ -17496,7 +17496,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "1b1df45d-ebd7-4343-9fb4-9fce039aa84a",
+              "id": "e90af861-8c89-49c6-8c5a-b420d8ad0886",
               "name": "INVALID_TX_STATUS",
               "originalRequest": {
                 "url": {
@@ -17552,7 +17552,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "543771ba-a5c5-4503-9f95-5f06bc7783ee",
+              "id": "7097d213-d3c7-4468-b73a-9356fe2df121",
               "name": "Wallet top-up request not found",
               "originalRequest": {
                 "url": {
@@ -17626,7 +17626,7 @@
           }
         },
         {
-          "id": "49d2cb04-8770-42eb-9e42-3472d058d16a",
+          "id": "1665e3fb-abf8-4767-9342-0e83c6f482dc",
           "name": "Direct counter wallet recharge (credits poolWalletMinutes immediately)",
           "request": {
             "name": "Direct counter wallet recharge (credits poolWalletMinutes immediately)",
@@ -17686,7 +17686,7 @@
           },
           "response": [
             {
-              "id": "dd2114ab-b0ca-4483-86bc-b33a620f83a1",
+              "id": "a4c26f99-6c9a-4a8e-9469-ba15e3a45407",
               "name": "Created APPROVED WalletTransaction & incremented customer balance (audits WALLET_RECHARGED; emits wallet_updated)",
               "originalRequest": {
                 "url": {
@@ -17740,7 +17740,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "c1283485-2e13-4c76-9e3d-7c53b0617969",
+              "id": "ce4156c9-f44a-4177-bd7a-aefc909b49ad",
               "name": "Validation error",
               "originalRequest": {
                 "url": {
@@ -17794,7 +17794,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "15a9b115-dc8c-4f63-bda6-11f99d8b1045",
+              "id": "f962fac7-be07-4907-b049-06600ccac2c0",
               "name": "Forbidden or CAFE_INACTIVE",
               "originalRequest": {
                 "url": {
@@ -17866,7 +17866,7 @@
           }
         },
         {
-          "id": "d2842224-95c6-4b39-8ca5-0ffd5e6c7ee4",
+          "id": "469a7593-5714-4c36-bba0-c57ff29a9dc4",
           "name": "Search cafe customers by mobile number prefix or name",
           "request": {
             "name": "Search cafe customers by mobile number prefix or name",
@@ -17912,7 +17912,7 @@
           },
           "response": [
             {
-              "id": "a4146b52-ae03-4317-aa27-e11407d68e91",
+              "id": "f8b06dce-0c99-4527-a13b-3873d5198354",
               "name": "Array of matching customers with live poolWalletMinutes",
               "originalRequest": {
                 "url": {
@@ -17974,7 +17974,7 @@
           }
         },
         {
-          "id": "c1047e53-4041-4597-b870-b3da75066c74",
+          "id": "8a9cf1cc-0f44-417a-a7eb-7ad04037c973",
           "name": "Look up customer wallet balance and history by phone number",
           "request": {
             "name": "Look up customer wallet balance and history by phone number",
@@ -18023,7 +18023,7 @@
           },
           "response": [
             {
-              "id": "bc943b36-206a-49b4-878f-d3aed5f9a746",
+              "id": "7e63d66e-970f-41d0-9961-0686ce021650",
               "name": "Customer profile with poolWalletMinutes and recent walletTxs",
               "originalRequest": {
                 "url": {
@@ -18071,7 +18071,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "79a414e2-916e-48c9-9190-9479b27cd7c1",
+              "id": "3ed2ac6d-0265-4917-b840-e0bde1c7f00d",
               "name": "CUSTOMER_NOT_FOUND",
               "originalRequest": {
                 "url": {
@@ -18137,7 +18137,7 @@
           }
         },
         {
-          "id": "4a4cb28f-74a6-4191-b836-85d3a097d150",
+          "id": "b89e24d1-0fd1-4f7f-8f2b-17a00e78ceaa",
           "name": "Wallet money collected, outstanding player minutes, and transaction ledger",
           "request": {
             "name": "Wallet money collected, outstanding player minutes, and transaction ledger",
@@ -18183,7 +18183,7 @@
           },
           "response": [
             {
-              "id": "13b38aa7-41f5-450a-a712-87d86dae47d8",
+              "id": "4118aa39-a68d-4f61-9258-30bec5178fa2",
               "name": "Summary metrics, player wallet balances, and recent wallet transactions",
               "originalRequest": {
                 "url": {
@@ -18245,7 +18245,7 @@
           }
         },
         {
-          "id": "d53c0b70-6dee-45c8-80cb-8ff2c5470124",
+          "id": "de7ce4bb-4614-42c5-8c91-81dcf1628e81",
           "name": "Filterable list of wallet recharges across PENDING, APPROVED, and REJECTED states",
           "request": {
             "name": "Filterable list of wallet recharges across PENDING, APPROVED, and REJECTED states",
@@ -18263,7 +18263,7 @@
                 {
                   "disabled": false,
                   "key": "status",
-                  "value": "ALL"
+                  "value": "REJECTED"
                 },
                 {
                   "disabled": false,
@@ -18296,7 +18296,7 @@
           },
           "response": [
             {
-              "id": "101ad036-ba96-4396-9d0f-f024fdcd3734",
+              "id": "eb5c4dbb-716e-4284-834d-7fc1f9a7cdad",
               "name": "Filtered WalletTransaction RECHARGE records with customer and approver details",
               "originalRequest": {
                 "url": {
@@ -18311,7 +18311,7 @@
                   "query": [
                     {
                       "key": "status",
-                      "value": "ALL"
+                      "value": "REJECTED"
                     },
                     {
                       "key": "search",
@@ -18362,7 +18362,7 @@
           }
         },
         {
-          "id": "11c69c97-d5c2-42b0-a473-73a25c9e9524",
+          "id": "a8fa3757-6e91-41e0-bc11-11c3937c070a",
           "name": "Manager/Owner start pool table timer (PREPAID wallet deduction or POSTPAID stopwatch)",
           "request": {
             "name": "Manager/Owner start pool table timer (PREPAID wallet deduction or POSTPAID stopwatch)",
@@ -18415,7 +18415,7 @@
           },
           "response": [
             {
-              "id": "8135370e-4f8f-4ec6-a13c-5df77196a74d",
+              "id": "f0e40a0b-0990-49fb-bbde-699b780b94ff",
               "name": "Started PoolLog (audits POOL_TIMER_STARTED; emits floor_updated, session_updated & wallet_updated)",
               "originalRequest": {
                 "url": {
@@ -18462,7 +18462,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "dc39201e-df22-4e67-8d92-e6b3e3238ad5",
+              "id": "79e7a7ec-c237-448f-8135-d33912c9e10e",
               "name": "Validation, NOT_A_POOL_TABLE, or INSUFFICIENT_WALLET_MINUTES",
               "originalRequest": {
                 "url": {
@@ -18509,7 +18509,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "85e26f4f-f840-4402-96bc-f43494888d42",
+              "id": "3095bdf3-2dae-4683-8382-8a4b6253a0ae",
               "name": "Forbidden (MANAGER/OWNER/SUPER_ADMIN only)",
               "originalRequest": {
                 "url": {
@@ -18556,7 +18556,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "d20faccf-319d-4ea7-9ebc-fc0717b9a9d9",
+              "id": "fb2cb7c7-b40b-4c38-9857-2f363c078587",
               "name": "POOL_ALREADY_RUNNING",
               "originalRequest": {
                 "url": {
@@ -18623,7 +18623,7 @@
           }
         },
         {
-          "id": "851f0255-189c-4fb2-93c7-3d20b9ed29ea",
+          "id": "6889545f-c803-4f97-a74b-f92e97eac702",
           "name": "Manager/Owner stop pool table timer (refund unused PREPAID minutes or calculate overtime/POSTPAID bill)",
           "request": {
             "name": "Manager/Owner stop pool table timer (refund unused PREPAID minutes or calculate overtime/POSTPAID bill)",
@@ -18672,7 +18672,7 @@
           },
           "response": [
             {
-              "id": "7b6d9df4-b8df-413b-adea-05e8be78b382",
+              "id": "995973e0-07c1-4067-95cc-068a00ad6376",
               "name": "Stopped PoolLog with actualMinsUsed, carriedForwardMins, and billedAmount",
               "originalRequest": {
                 "url": {
@@ -18720,7 +18720,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "f265c7c6-f39d-4b39-adc0-cb3f98178872",
+              "id": "5bf8dc8e-6f83-43df-b945-9d008ad31726",
               "name": "POOL_ALREADY_STOPPED",
               "originalRequest": {
                 "url": {
@@ -18768,7 +18768,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "cf6b8968-c490-43cd-a845-fce7ff7bbd01",
+              "id": "ed685b05-fbf0-444d-b101-ff9afdd3d1c9",
               "name": "Forbidden (MANAGER/OWNER/SUPER_ADMIN only)",
               "originalRequest": {
                 "url": {
@@ -18816,7 +18816,7 @@
               "_postman_previewlanguage": "text"
             },
             {
-              "id": "6ccd81ac-646a-42d6-9b1d-d7590ffa3d34",
+              "id": "c54e8daf-ad0b-486f-af10-d043ff8b6817",
               "name": "POOL_LOG_NOT_FOUND",
               "originalRequest": {
                 "url": {
@@ -18885,7 +18885,7 @@
       "event": []
     },
     {
-      "id": "12e587f3-9047-4344-90d0-6edd310efb95",
+      "id": "5712d524-845d-4389-94ee-9f95c453df4c",
       "name": "09. Inventory & Recipes",
       "description": {
         "content": "Raw material inventory, wastage ledger, dish recipes, food-cost margins, and auto out-of-stock sync",
@@ -18893,7 +18893,7 @@
       },
       "item": [
         {
-          "id": "7eaab4bf-002c-439a-8b59-b8c3cd232bff",
+          "id": "2dc14758-28ba-414e-9733-61e20f9698cf",
           "name": "List all raw materials with low-stock indicators and total stock valuation",
           "request": {
             "name": "List all raw materials with low-stock indicators and total stock valuation",
@@ -18932,7 +18932,7 @@
           },
           "response": [
             {
-              "id": "5eb3943a-f4c8-4da6-a548-c3b4ee2f5a9c",
+              "id": "d37c93a4-f256-48e6-a1c3-35f2afffec2e",
               "name": "Inventory summary and items array",
               "originalRequest": {
                 "url": {
@@ -18988,7 +18988,7 @@
           }
         },
         {
-          "id": "91f147d2-d294-479c-8a2a-39e79ac128a8",
+          "id": "ef46ce3b-ab2f-47f3-87b1-e52f71464c6b",
           "name": "Create a raw material item (with optional opening stock)",
           "request": {
             "name": "Create a raw material item (with optional opening stock)",
@@ -19030,7 +19030,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"string\",\n  \"category\": \"string\",\n  \"unit\": \"PCS\",\n  \"currentStock\": 6859.968656208151,\n  \"lowStockThreshold\": 349.53292659157586,\n  \"costPerUnit\": 896.3385284504466,\n  \"autoDisableMenu\": false\n}",
+              "raw": "{\n  \"name\": \"string\",\n  \"category\": \"string\",\n  \"unit\": \"PCS\",\n  \"currentStock\": 6239.479386876383,\n  \"lowStockThreshold\": 2389.9145988991786,\n  \"costPerUnit\": 2658.751122435499,\n  \"autoDisableMenu\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19040,7 +19040,7 @@
           },
           "response": [
             {
-              "id": "67cb574d-c74d-4079-b483-f3fff579fff4",
+              "id": "30a8dfd0-7383-4143-822f-0ae6241f5859",
               "name": "Created InventoryItem",
               "originalRequest": {
                 "url": {
@@ -19065,7 +19065,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"string\",\n  \"category\": \"string\",\n  \"unit\": \"PCS\",\n  \"currentStock\": 6859.968656208151,\n  \"lowStockThreshold\": 349.53292659157586,\n  \"costPerUnit\": 896.3385284504466,\n  \"autoDisableMenu\": false\n}",
+                  "raw": "{\n  \"name\": \"string\",\n  \"category\": \"string\",\n  \"unit\": \"PCS\",\n  \"currentStock\": 6239.479386876383,\n  \"lowStockThreshold\": 2389.9145988991786,\n  \"costPerUnit\": 2658.751122435499,\n  \"autoDisableMenu\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -19104,7 +19104,7 @@
           }
         },
         {
-          "id": "c2fa302f-a648-42c6-9f35-f3f5302197ae",
+          "id": "17e85d4d-ae3d-492b-ac5f-5f2a58387c63",
           "name": "Update raw material thresholds, cost, unit, or auto-disable rule",
           "request": {
             "name": "Update raw material thresholds, cost, unit, or auto-disable rule",
@@ -19152,7 +19152,7 @@
           },
           "response": [
             {
-              "id": "44f6c668-a77f-4897-89de-26c74506b034",
+              "id": "3f71b967-5f21-445c-9552-f2672b42f6e4",
               "name": "Updated InventoryItem",
               "originalRequest": {
                 "url": {
@@ -19217,7 +19217,7 @@
           }
         },
         {
-          "id": "1285328d-5071-4990-a5b0-2cdc6f616527",
+          "id": "7b9f99e8-beae-419a-8ba5-81acae94269b",
           "name": "Record PURCHASE restock, WASTAGE, or manual ADJUSTMENT (auto-toggles linked menu items)",
           "request": {
             "name": "Record PURCHASE restock, WASTAGE, or manual ADJUSTMENT (auto-toggles linked menu items)",
@@ -19269,7 +19269,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"PURCHASE\",\n  \"quantity\": 6138.4535318595,\n  \"unitCost\": 1055.2975766471718,\n  \"notes\": \"string\"\n}",
+              "raw": "{\n  \"type\": \"PURCHASE\",\n  \"quantity\": 4462.478371902876,\n  \"unitCost\": 2585.2079311127873,\n  \"notes\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19279,7 +19279,7 @@
           },
           "response": [
             {
-              "id": "8d5d2750-7c28-40ce-8c04-6c52c2350da2",
+              "id": "98f4a018-45cd-4ce9-8b40-59621f60cfb7",
               "name": "Updated stock, ledger transaction, and menu availability changes",
               "originalRequest": {
                 "url": {
@@ -19314,7 +19314,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"PURCHASE\",\n  \"quantity\": 6138.4535318595,\n  \"unitCost\": 1055.2975766471718,\n  \"notes\": \"string\"\n}",
+                  "raw": "{\n  \"type\": \"PURCHASE\",\n  \"quantity\": 4462.478371902876,\n  \"unitCost\": 2585.2079311127873,\n  \"notes\": \"string\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -19353,7 +19353,7 @@
           }
         },
         {
-          "id": "d43d145b-63f7-4f81-bfd1-3d37455712eb",
+          "id": "d4633870-7e26-475d-a2fc-434a552f6d68",
           "name": "List stock movement ledger transactions filterable by item and type",
           "request": {
             "name": "List stock movement ledger transactions filterable by item and type",
@@ -19404,7 +19404,7 @@
           },
           "response": [
             {
-              "id": "0ded7bac-87b0-4926-b82f-0695eea5588d",
+              "id": "9b9db6ea-3217-481d-9121-c314bccfaa03",
               "name": "Object containing transactions array and wastage loss summary ({ transactions, summary })",
               "originalRequest": {
                 "url": {
@@ -19470,7 +19470,7 @@
           }
         },
         {
-          "id": "32d25b70-cb3a-4659-927f-dfad53e971f2",
+          "id": "32ae619f-c0f9-4f6d-93a2-28d4340d9c99",
           "name": "Get dish recipe ingredients, unit food cost, foodCostMarginPercent, and max servings possible",
           "request": {
             "name": "Get dish recipe ingredients, unit food cost, foodCostMarginPercent, and max servings possible",
@@ -19520,7 +19520,7 @@
           },
           "response": [
             {
-              "id": "a7f35ac2-7995-4c68-8649-879a89f1e256",
+              "id": "8aa4d62d-b64c-41c5-8639-63fead2df25f",
               "name": "Recipe details and cost/serving metrics",
               "originalRequest": {
                 "url": {
@@ -19587,7 +19587,7 @@
           }
         },
         {
-          "id": "5b97ef93-8c2a-4081-9e66-1abf34e612d1",
+          "id": "1d366311-7c34-4483-a71c-f99f31a8ad5f",
           "name": "Replace dish recipe raw material ingredients (supports base & variant-level recipes)",
           "request": {
             "name": "Replace dish recipe raw material ingredients (supports base & variant-level recipes)",
@@ -19637,7 +19637,7 @@
           },
           "response": [
             {
-              "id": "2641c672-0ed2-4045-8d02-ce3422e4b432",
+              "id": "e57e91df-51ce-4088-8bcc-802ba90327c0",
               "name": "Saved recipe with recalculated cost and maxServingsPossible",
               "originalRequest": {
                 "url": {
@@ -19707,7 +19707,7 @@
       "event": []
     },
     {
-      "id": "09b6a64d-e55a-4f50-ad98-ed45457bf5ad",
+      "id": "dea14070-a56d-46f0-bd4b-36944465b1e6",
       "name": "10. Cash Shifts & Loss Prevention",
       "description": {
         "content": "Cash drawer shift open/close reconciliation, petty cash payouts, and owner red-flag audit feed",
@@ -19715,7 +19715,7 @@
       },
       "item": [
         {
-          "id": "41a9bb9a-b135-40e5-8760-943b1e28b7b3",
+          "id": "1fe53a09-688a-47a3-94ed-4a9ed800d349",
           "name": "Get active OPEN cash shift with live expectedCash calculation and closed shift history",
           "request": {
             "name": "Get active OPEN cash shift with live expectedCash calculation and closed shift history",
@@ -19755,7 +19755,7 @@
           },
           "response": [
             {
-              "id": "f6de4d6c-193c-4beb-9bba-6402c8c0c9d6",
+              "id": "c9e09d16-84a0-4705-b6eb-1e59261b6279",
               "name": "Active shift, live cash metrics, and past closed shifts",
               "originalRequest": {
                 "url": {
@@ -19812,7 +19812,7 @@
           }
         },
         {
-          "id": "8c0bdee0-719a-43b0-a1f0-13ecfae5d580",
+          "id": "3a11fea4-6818-47d3-a68a-25c6e31b87d0",
           "name": "Open a new cash drawer shift with opening float",
           "request": {
             "name": "Open a new cash drawer shift with opening float",
@@ -19865,7 +19865,7 @@
           },
           "response": [
             {
-              "id": "0d7dd219-f5c3-497b-a12b-e4f849abd410",
+              "id": "1af12571-caec-423c-b199-fb46b5f130f0",
               "name": "Opened cash shift",
               "originalRequest": {
                 "url": {
@@ -19930,7 +19930,7 @@
           }
         },
         {
-          "id": "4e979835-c9a1-4241-819f-a9ce7d56055a",
+          "id": "301e68b5-75e8-4077-a1f5-be6469b8c6e1",
           "name": "Record a petty cash payout from the currently open shift drawer",
           "request": {
             "name": "Record a petty cash payout from the currently open shift drawer",
@@ -19992,7 +19992,7 @@
           },
           "response": [
             {
-              "id": "daecaa6f-ea95-4f3d-8668-05f4c90e0dc6",
+              "id": "cd4d9199-869c-41e0-bd7d-5da8f94cdf45",
               "name": "Petty cash recorded and live metrics updated",
               "originalRequest": {
                 "url": {
@@ -20066,7 +20066,7 @@
           }
         },
         {
-          "id": "470109ce-b374-449a-a50e-daad1b80fbf9",
+          "id": "21c9045d-5f73-43f1-ab32-9e1c7167ea48",
           "name": "Close active cash shift, lock expectedCash, calculate variance, and emit shift_closed",
           "request": {
             "name": "Close active cash shift, lock expectedCash, calculate variance, and emit shift_closed",
@@ -20128,7 +20128,7 @@
           },
           "response": [
             {
-              "id": "f995e927-89e7-4486-809b-6de70339b6b6",
+              "id": "6b58b380-6df0-439a-b296-63f31217d970",
               "name": "Closed shift with reconciliation variance",
               "originalRequest": {
                 "url": {
@@ -20202,7 +20202,7 @@
           }
         },
         {
-          "id": "e6736ae2-e93d-41ad-b10b-cba2e9f51207",
+          "id": "945e283a-b800-4b3e-bfaf-f031a16b1357",
           "name": "Owner loss-prevention feed aggregating shift variances, PIN cancellations, wastage, and rejected wallet top-ups",
           "request": {
             "name": "Owner loss-prevention feed aggregating shift variances, PIN cancellations, wastage, and rejected wallet top-ups",
@@ -20242,7 +20242,7 @@
           },
           "response": [
             {
-              "id": "7b31e16e-c60c-4118-b60d-1ec8cb04d753",
+              "id": "370f5828-6afc-42cc-a160-3e4ea6382417",
               "name": "Red-flag alerts feed and summary counts",
               "originalRequest": {
                 "url": {
@@ -20300,6 +20300,376 @@
         }
       ],
       "event": []
+    },
+    {
+      "id": "f2490503-1b5a-4487-a6e9-7a0b625cfed0",
+      "name": "11. Cloud Sync",
+      "description": {
+        "content": "Local Hub event push and cloud configuration pull",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "eae03ebb-6c7a-4200-85eb-7dd210b8688b",
+          "name": "Push up to 50 idempotent Hub mutation events to the cloud",
+          "request": {
+            "name": "Push up to 50 idempotent Hub mutation events to the cloud",
+            "description": {},
+            "url": {
+              "path": [
+                "api",
+                "sync",
+                "push"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": [],
+              "raw": "{{base_url}}/api/sync/push"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Hub-Api-Key",
+                "value": "{{hub_api_key}}",
+                "type": "text"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "e4e986ab-f2d7-4195-b9de-25241c174663",
+              "name": "Event keys accepted or already processed",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "push"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"events\": [\n    {\n      \"entityType\": \"ATTENDANCE\",\n      \"entityId\": \"attendance-uuid\",\n      \"action\": \"UPSERT\",\n      \"payload\": {\n        \"id\": \"attendance-uuid\",\n        \"userId\": \"user-uuid\",\n        \"clockInAt\": \"2026-12-18T09:00:00.000Z\",\n        \"isLate\": false,\n        \"status\": \"PRESENT\"\n      },\n      \"idempotencyKey\": \"attendance-uuid-clock-in\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"acceptedKeys\": [\n    \"string\",\n    \"string\"\n  ],\n  \"count\": 5094\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "064d29ac-a1a8-4cef-a08c-9d687de66a10",
+              "name": "Invalid batch or event payload",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "push"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"events\": [\n    {\n      \"entityType\": \"ATTENDANCE\",\n      \"entityId\": \"attendance-uuid\",\n      \"action\": \"UPSERT\",\n      \"payload\": {\n        \"id\": \"attendance-uuid\",\n        \"userId\": \"user-uuid\",\n        \"clockInAt\": \"2026-12-18T09:00:00.000Z\",\n        \"isLate\": false,\n        \"status\": \"PRESENT\"\n      },\n      \"idempotencyKey\": \"attendance-uuid-clock-in\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            },
+            {
+              "id": "0c0fbf16-b736-48cf-acc2-aa86e0037fac",
+              "name": "Missing or invalid Hub API key",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "push"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"events\": [\n    {\n      \"entityType\": \"ATTENDANCE\",\n      \"entityId\": \"attendance-uuid\",\n      \"action\": \"UPSERT\",\n      \"payload\": {\n        \"id\": \"attendance-uuid\",\n        \"userId\": \"user-uuid\",\n        \"clockInAt\": \"2026-12-18T09:00:00.000Z\",\n        \"isLate\": false,\n        \"status\": \"PRESENT\"\n      },\n      \"idempotencyKey\": \"attendance-uuid-clock-in\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sync endpoint returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "7258670b-1012-454d-93b6-b1a4928b36a8",
+          "name": "Pull configuration records changed since a cursor",
+          "request": {
+            "name": "Pull configuration records changed since a cursor",
+            "description": {},
+            "url": {
+              "path": [
+                "api",
+                "sync",
+                "pull"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "since",
+                  "value": "1958-08-20T07:06:33.439Z",
+                  "description": "ISO 8601 timestamp; defaults to the Unix epoch"
+                }
+              ],
+              "variable": [],
+              "raw": "{{base_url}}/api/sync/pull"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Hub-Api-Key",
+                "value": "{{hub_api_key}}",
+                "type": "text"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "id": "65985b0f-11d7-4c48-8637-9c1d1293204c",
+              "name": "Changed cafe settings, menu items, variants, tables, and users",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "pull"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "since",
+                      "value": "1958-08-20T07:06:33.439Z"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pulledAt\": \"1949-06-21T09:07:33.244Z\",\n  \"cafeId\": \"string\",\n  \"cafe\": {\n    \"key_0\": \"string\",\n    \"key_1\": 4779.1523721601225,\n    \"key_2\": \"string\",\n    \"key_3\": \"string\"\n  },\n  \"menuItems\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 7576\n    },\n    {\n      \"key_0\": true,\n      \"key_1\": \"string\"\n    }\n  ],\n  \"menuVariants\": [\n    {\n      \"key_0\": 2657.231086522713,\n      \"key_1\": 105\n    },\n    {\n      \"key_0\": 7046.277643066521,\n      \"key_1\": 4107\n    }\n  ],\n  \"tables\": [\n    {\n      \"key_0\": 100,\n      \"key_1\": 4701\n    },\n    {\n      \"key_0\": 8327,\n      \"key_1\": true,\n      \"key_2\": 9759.613466051014\n    }\n  ],\n  \"users\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": true\n    },\n    {\n      \"key_0\": 3992\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "c87c2305-118b-45ad-b165-1a4625c9b8f1",
+              "name": "Invalid since cursor",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "pull"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "since",
+                      "value": "1958-08-20T07:06:33.439Z"
+                    }
+                  ],
+                  "variable": []
+                },
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            },
+            {
+              "id": "d06c3c79-1d46-4341-b99e-36311d0a842a",
+              "name": "Missing or invalid Hub API key",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "sync",
+                    "pull"
+                  ],
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "since",
+                      "value": "1958-08-20T07:06:33.439Z"
+                    }
+                  ],
+                  "variable": []
+                },
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sync endpoint returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
     }
   ],
   "event": [],
@@ -20311,7 +20681,7 @@
     }
   ],
   "info": {
-    "_postman_id": "4c02cd26-f15b-4588-9a23-98b115078020",
+    "_postman_id": "161f0ff8-fc14-4c4f-9d4e-70ecab676b6b",
     "name": "Cafe & Pool Table POS API (Production)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {

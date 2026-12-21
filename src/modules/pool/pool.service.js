@@ -1,6 +1,7 @@
-const prisma = require('../../config/db');
-const AppError = require('../../common/errors/AppError');
-const { recordAudit } = require('../../common/services/audit.service');
+const prisma = require("../../config/db");
+const AppError = require("../../common/errors/AppError");
+const { recordAudit } = require("../../common/services/audit.service");
+const { enqueueSyncEvent } = require("../../sync/outbox");
 
 const round2 = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 
@@ -19,18 +20,22 @@ const requestQrWalletTopup = async ({
     where: { qrToken },
     include: {
       cafe: { select: { id: true, name: true, upiId: true, isActive: true } },
-      sessions: { where: { status: 'OPEN' }, select: { id: true }, take: 1 },
+      sessions: { where: { status: "OPEN" }, select: { id: true }, take: 1 },
     },
   });
 
   if (!table || !table.isActive) {
-    throw new AppError('Invalid or inactive table QR code', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "Invalid or inactive table QR code",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
   if (!table.cafe.isActive) {
     throw new AppError(
-      'This cafe is currently inactive. Operations are temporarily suspended.',
+      "This cafe is currently inactive. Operations are temporarily suspended.",
       403,
-      'CAFE_INACTIVE'
+      "CAFE_INACTIVE",
     );
   }
 
@@ -39,7 +44,11 @@ const requestQrWalletTopup = async ({
   });
 
   if (!customer) {
-    throw new AppError('Customer not found in this cafe', 404, 'CUSTOMER_NOT_FOUND');
+    throw new AppError(
+      "Customer not found in this cafe",
+      404,
+      "CUSTOMER_NOT_FOUND",
+    );
   }
 
   let resolvedSessionId = sessionId || table.sessions[0]?.id || null;
@@ -49,7 +58,11 @@ const requestQrWalletTopup = async ({
       select: { id: true },
     });
     if (!sess) {
-      throw new AppError('Session not found in this cafe', 404, 'SESSION_NOT_FOUND');
+      throw new AppError(
+        "Session not found in this cafe",
+        404,
+        "SESSION_NOT_FOUND",
+      );
     }
     resolvedSessionId = sess.id;
   }
@@ -61,8 +74,8 @@ const requestQrWalletTopup = async ({
     data: {
       customerId: customer.id,
       sessionId: resolvedSessionId,
-      type: 'RECHARGE',
-      status: 'PENDING',
+      type: "RECHARGE",
+      status: "PENDING",
       minutes: mins,
       balanceAfter: customer.poolWalletMinutes,
       amountPaid: amount,
@@ -70,17 +83,19 @@ const requestQrWalletTopup = async ({
       notes: `QR Top-up request (${mins} mins) at ${table.tableCode}`,
     },
     include: {
-      customer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+      customer: {
+        select: { id: true, name: true, phone: true, poolWalletMinutes: true },
+      },
       session: { select: { id: true, table: { select: { tableCode: true } } } },
     },
   });
 
   const upiUri =
-    paymentMethod === 'UPI' && table.cafe.upiId
+    paymentMethod === "UPI" && table.cafe.upiId
       ? `upi://pay?pa=${encodeURIComponent(table.cafe.upiId)}&pn=${encodeURIComponent(
-          table.cafe.name
+          table.cafe.name,
         )}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
-          `Wallet ${mins}m - ${table.tableCode}`
+          `Wallet ${mins}m - ${table.tableCode}`,
         )}`
       : null;
 
@@ -102,27 +117,35 @@ const approveWalletTopup = async ({ cafeId, transactionId, actorUserId }) => {
   });
 
   if (!existing || existing.customer.cafeId !== cafeId) {
-    throw new AppError('Wallet top-up request not found', 404, 'WALLET_TX_NOT_FOUND');
+    throw new AppError(
+      "Wallet top-up request not found",
+      404,
+      "WALLET_TX_NOT_FOUND",
+    );
   }
-  if (existing.status !== 'PENDING') {
+  if (existing.status !== "PENDING") {
     throw new AppError(
       `Cannot approve transaction with status ${existing.status}`,
       400,
-      'INVALID_TX_STATUS'
+      "INVALID_TX_STATUS",
     );
   }
 
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.walletTransaction.updateMany({
-      where: { id: transactionId, status: 'PENDING' },
+      where: { id: transactionId, status: "PENDING" },
       data: {
-        status: 'APPROVED',
+        status: "APPROVED",
         approvedByUserId: actorUserId,
       },
     });
 
     if (claimed.count === 0) {
-      throw new AppError('Wallet top-up request was already processed', 400, 'INVALID_TX_STATUS');
+      throw new AppError(
+        "Wallet top-up request was already processed",
+        400,
+        "INVALID_TX_STATUS",
+      );
     }
 
     const updatedCustomer = await tx.customer.update({
@@ -147,8 +170,8 @@ const approveWalletTopup = async ({ cafeId, transactionId, actorUserId }) => {
       {
         cafeId,
         actorUserId,
-        action: 'WALLET_RECHARGE_APPROVED',
-        entityType: 'WalletTransaction',
+        action: "WALLET_RECHARGE_APPROVED",
+        entityType: "WalletTransaction",
         entityId: approvedTx.id,
         metadata: {
           customerPhone: updatedCustomer.phone,
@@ -158,7 +181,7 @@ const approveWalletTopup = async ({ cafeId, transactionId, actorUserId }) => {
           paymentMethod: existing.paymentMethod,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -172,32 +195,43 @@ const approveWalletTopup = async ({ cafeId, transactionId, actorUserId }) => {
 /**
  * 3. Staff / Manager Rejects Pending QR Wallet Top-Up
  */
-const rejectWalletTopup = async ({ cafeId, transactionId, reason, actorUserId }) => {
+const rejectWalletTopup = async ({
+  cafeId,
+  transactionId,
+  reason,
+  actorUserId,
+}) => {
   const existing = await prisma.walletTransaction.findUnique({
     where: { id: transactionId },
     include: { customer: true },
   });
 
   if (!existing || existing.customer.cafeId !== cafeId) {
-    throw new AppError('Wallet top-up request not found', 404, 'WALLET_TX_NOT_FOUND');
+    throw new AppError(
+      "Wallet top-up request not found",
+      404,
+      "WALLET_TX_NOT_FOUND",
+    );
   }
-  if (existing.status !== 'PENDING') {
+  if (existing.status !== "PENDING") {
     throw new AppError(
       `Cannot reject transaction with status ${existing.status}`,
       400,
-      'INVALID_TX_STATUS'
+      "INVALID_TX_STATUS",
     );
   }
 
-  const cleanReason = reason ? String(reason).trim() : 'Payment not received';
+  const cleanReason = reason ? String(reason).trim() : "Payment not received";
 
   return prisma.$transaction(async (tx) => {
     const rejectedTx = await tx.walletTransaction.update({
       where: { id: transactionId },
       data: {
-        status: 'REJECTED',
+        status: "REJECTED",
         approvedByUserId: actorUserId,
-        notes: existing.notes ? `${existing.notes} [REJECTED: ${cleanReason}]` : cleanReason,
+        notes: existing.notes
+          ? `${existing.notes} [REJECTED: ${cleanReason}]`
+          : cleanReason,
       },
     });
 
@@ -205,12 +239,15 @@ const rejectWalletTopup = async ({ cafeId, transactionId, reason, actorUserId })
       {
         cafeId,
         actorUserId,
-        action: 'WALLET_RECHARGE_REJECTED',
-        entityType: 'WalletTransaction',
+        action: "WALLET_RECHARGE_REJECTED",
+        entityType: "WalletTransaction",
         entityId: rejectedTx.id,
-        metadata: { customerPhone: existing.customer.phone, reason: cleanReason },
+        metadata: {
+          customerPhone: existing.customer.phone,
+          reason: cleanReason,
+        },
       },
-      tx
+      tx,
     );
 
     return {
@@ -233,26 +270,31 @@ const rejectWalletTopup = async ({ cafeId, transactionId, reason, actorUserId })
 const getPendingWalletTopups = async (cafeId) => {
   return prisma.walletTransaction.findMany({
     where: {
-      status: 'PENDING',
+      status: "PENDING",
       customer: { cafeId },
     },
     include: {
-      customer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+      customer: {
+        select: { id: true, name: true, phone: true, poolWalletMinutes: true },
+      },
       session: { select: { id: true, table: { select: { tableCode: true } } } },
     },
-    orderBy: { createdAt: 'asc' },
+    orderBy: { createdAt: "asc" },
   });
 };
 
-const getPublicCustomerWallet = async (customerId, { sessionId = '', qrToken = '' } = {}) => {
-  const cleanSessionId = sessionId ? String(sessionId).trim() : '';
-  const cleanQrToken = qrToken ? String(qrToken).trim() : '';
+const getPublicCustomerWallet = async (
+  customerId,
+  { sessionId = "", qrToken = "" } = {},
+) => {
+  const cleanSessionId = sessionId ? String(sessionId).trim() : "";
+  const cleanQrToken = qrToken ? String(qrToken).trim() : "";
 
   if (!cleanSessionId && !cleanQrToken) {
     throw new AppError(
-      'sessionId or qrToken query parameter is required to look up wallet balance',
+      "sessionId or qrToken query parameter is required to look up wallet balance",
       400,
-      'WALLET_VERIFICATION_REQUIRED'
+      "WALLET_VERIFICATION_REQUIRED",
     );
   }
 
@@ -261,12 +303,13 @@ const getPublicCustomerWallet = async (customerId, { sessionId = '', qrToken = '
     include: {
       cafe: { select: { id: true, isActive: true } },
       walletTxs: {
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: 15,
       },
     },
   });
-  if (!customer) throw new AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
+  if (!customer)
+    throw new AppError("Customer not found", 404, "CUSTOMER_NOT_FOUND");
 
   if (cleanSessionId) {
     const sess = await prisma.session.findFirst({
@@ -274,7 +317,11 @@ const getPublicCustomerWallet = async (customerId, { sessionId = '', qrToken = '
       select: { id: true },
     });
     if (!sess) {
-      throw new AppError('Invalid session context for customer wallet', 403, 'FORBIDDEN');
+      throw new AppError(
+        "Invalid session context for customer wallet",
+        403,
+        "FORBIDDEN",
+      );
     }
   } else if (cleanQrToken) {
     const table = await prisma.table.findFirst({
@@ -282,7 +329,11 @@ const getPublicCustomerWallet = async (customerId, { sessionId = '', qrToken = '
       select: { id: true },
     });
     if (!table) {
-      throw new AppError('Invalid table QR context for customer wallet', 403, 'FORBIDDEN');
+      throw new AppError(
+        "Invalid table QR context for customer wallet",
+        403,
+        "FORBIDDEN",
+      );
     }
   }
 
@@ -295,12 +346,13 @@ const getCustomerWalletById = async (cafeId, customerId) => {
     where: { id: customerId, cafeId },
     include: {
       walletTxs: {
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: 15,
       },
     },
   });
-  if (!customer) throw new AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
+  if (!customer)
+    throw new AppError("Customer not found", 404, "CUSTOMER_NOT_FOUND");
   return customer;
 };
 
@@ -310,12 +362,13 @@ const getCustomerWalletByPhone = async (cafeId, phone) => {
     where: { cafeId_phone: { cafeId, phone: cleanPhone } },
     include: {
       walletTxs: {
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: 15,
       },
     },
   });
-  if (!customer) throw new AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
+  if (!customer)
+    throw new AppError("Customer not found", 404, "CUSTOMER_NOT_FOUND");
   return customer;
 };
 
@@ -345,7 +398,7 @@ const directCounterRecharge = async ({
       },
       create: {
         cafeId,
-        name: name?.trim() || 'Pool Player',
+        name: name?.trim() || "Pool Player",
         phone: cleanPhone,
         poolWalletMinutes: minsToAdd,
       },
@@ -354,14 +407,16 @@ const directCounterRecharge = async ({
     const walletTx = await tx.walletTransaction.create({
       data: {
         customerId: customer.id,
-        type: 'RECHARGE',
-        status: 'APPROVED',
+        type: "RECHARGE",
+        status: "APPROVED",
         approvedByUserId: actorUserId,
         minutes: minsToAdd,
         balanceAfter: customer.poolWalletMinutes,
         amountPaid: paid,
         paymentMethod,
-        notes: notes ? String(notes).trim() : `Counter recharge (${minsToAdd} mins)`,
+        notes: notes
+          ? String(notes).trim()
+          : `Counter recharge (${minsToAdd} mins)`,
       },
     });
 
@@ -369,8 +424,8 @@ const directCounterRecharge = async ({
       {
         cafeId,
         actorUserId,
-        action: 'WALLET_RECHARGED',
-        entityType: 'Customer',
+        action: "WALLET_RECHARGED",
+        entityType: "Customer",
         entityId: customer.id,
         metadata: {
           phone: cleanPhone,
@@ -380,15 +435,19 @@ const directCounterRecharge = async ({
           paymentMethod,
         },
       },
-      tx
+      tx,
     );
 
     const openSession = await tx.session.findFirst({
-      where: { cafeId, primaryCustomerId: customer.id, status: 'OPEN' },
+      where: { cafeId, primaryCustomerId: customer.id, status: "OPEN" },
       select: { id: true },
     });
 
-    return { customer, transaction: walletTx, sessionId: openSession?.id || null };
+    return {
+      customer,
+      transaction: walletTx,
+      sessionId: openSession?.id || null,
+    };
   });
 };
 
@@ -411,12 +470,12 @@ const startPoolSessionRun = async ({
       where: { id: cafeId },
       select: { enableWallet: true },
     });
-    if (billingMode === 'PREPAID' && cafeFlags?.enableWallet === false) {
+    if (billingMode === "PREPAID" && cafeFlags?.enableWallet === false) {
       throw new AppError(
-        'Prepaid wallet is disabled on this cafe plan. Use POSTPAID desk payment mode.',
+        "Prepaid wallet is disabled on this cafe plan. Use POSTPAID desk payment mode.",
         403,
-        'MODULE_DISABLED',
-        { module: 'enableWallet' }
+        "MODULE_DISABLED",
+        { module: "enableWallet" },
       );
     }
 
@@ -433,7 +492,7 @@ const startPoolSessionRun = async ({
         update: customerName?.trim() ? { name: customerName.trim() } : {},
         create: {
           cafeId,
-          name: customerName?.trim() || 'Pool Player',
+          name: customerName?.trim() || "Pool Player",
           phone: cleanPhone,
         },
       });
@@ -451,26 +510,35 @@ const startPoolSessionRun = async ({
         where: { id: tableId, cafeId, isActive: true },
         include: {
           sessions: {
-            where: { status: 'OPEN' },
+            where: { status: "OPEN" },
             take: 1,
             include: sessionInclude,
           },
         },
       });
 
-      if (!table) throw new AppError('Pool table not found', 404, 'TABLE_NOT_FOUND');
+      if (!table)
+        throw new AppError("Pool table not found", 404, "TABLE_NOT_FOUND");
       if (table.planLocked) {
         throw new AppError(
-          'This pool table is locked under the cafe SaaS plan.',
+          "This pool table is locked under the cafe SaaS plan.",
           403,
-          'TABLE_PLAN_LOCKED'
+          "TABLE_PLAN_LOCKED",
         );
       }
-      if (table.type !== 'POOL') {
-        throw new AppError('Timers can only run on POOL tables', 400, 'NOT_A_POOL_TABLE');
+      if (table.type !== "POOL") {
+        throw new AppError(
+          "Timers can only run on POOL tables",
+          400,
+          "NOT_A_POOL_TABLE",
+        );
       }
       if (table.mergedIntoTableId) {
-        throw new AppError('Table is merged into another table', 400, 'TABLE_MERGED');
+        throw new AppError(
+          "Table is merged into another table",
+          400,
+          "TABLE_MERGED",
+        );
       }
 
       session = table.sessions[0] || null;
@@ -482,22 +550,30 @@ const startPoolSessionRun = async ({
             select: { id: true },
           });
           if (!exists) {
-            throw new AppError('Customer does not belong to this cafe', 400, 'INVALID_CUSTOMER');
+            throw new AppError(
+              "Customer does not belong to this cafe",
+              400,
+              "INVALID_CUSTOMER",
+            );
           }
         } else if (customerPhone && String(customerPhone).trim()) {
           const upserted = await resolveOrUpsertCustomerByPhone();
           resolvedCustomerId = upserted.id;
-        } else if (billingMode === 'PREPAID') {
+        } else if (billingMode === "PREPAID") {
           throw new AppError(
-            'Enter player phone or select an active customer before starting a PREPAID pool timer',
+            "Enter player phone or select an active customer before starting a PREPAID pool timer",
             400,
-            'CUSTOMER_REQUIRED'
+            "CUSTOMER_REQUIRED",
           );
         } else {
           const walkIn = await tx.customer.upsert({
-            where: { cafeId_phone: { cafeId, phone: '0000000000' } },
+            where: { cafeId_phone: { cafeId, phone: "0000000000" } },
             update: {},
-            create: { cafeId, name: customerName?.trim() || 'Walk-in Guest', phone: '0000000000' },
+            create: {
+              cafeId,
+              name: customerName?.trim() || "Walk-in Guest",
+              phone: "0000000000",
+            },
           });
           resolvedCustomerId = walkIn.id;
         }
@@ -507,28 +583,40 @@ const startPoolSessionRun = async ({
             cafeId,
             tableId: table.id,
             primaryCustomerId: resolvedCustomerId,
-            status: 'OPEN',
+            status: "OPEN",
           },
           include: sessionInclude,
         });
       }
     }
 
-    if (!session || session.cafeId !== cafeId || session.status !== 'OPEN') {
-      throw new AppError('Active open session not found', 404, 'SESSION_NOT_OPEN');
+    if (!session || session.cafeId !== cafeId || session.status !== "OPEN") {
+      throw new AppError(
+        "Active open session not found",
+        404,
+        "SESSION_NOT_OPEN",
+      );
     }
-    if (session.table?.type !== 'POOL') {
-      throw new AppError('Timers can only run on POOL tables', 400, 'NOT_A_POOL_TABLE');
+    if (session.table?.type !== "POOL") {
+      throw new AppError(
+        "Timers can only run on POOL tables",
+        400,
+        "NOT_A_POOL_TABLE",
+      );
     }
     if (session.table?.planLocked) {
       throw new AppError(
-        'This pool table is locked under the cafe SaaS plan.',
+        "This pool table is locked under the cafe SaaS plan.",
         403,
-        'TABLE_PLAN_LOCKED'
+        "TABLE_PLAN_LOCKED",
       );
     }
     if (session.poolLogs.length > 0) {
-      throw new AppError('A pool timer is already active on this table', 409, 'POOL_ALREADY_RUNNING');
+      throw new AppError(
+        "A pool timer is already active on this table",
+        409,
+        "POOL_ALREADY_RUNNING",
+      );
     }
 
     let payerCustomerId = customerId || null;
@@ -540,16 +628,21 @@ const startPoolSessionRun = async ({
       payerCustomerId = session.primaryCustomerId;
     }
 
-    const minsToAllocate = billingMode === 'PREPAID' ? Number(allocatedMins) : 0;
+    const minsToAllocate =
+      billingMode === "PREPAID" ? Number(allocatedMins) : 0;
     let updatedPayer = null;
 
-    if (billingMode === 'PREPAID') {
+    if (billingMode === "PREPAID") {
       const payerCheck = await tx.customer.findFirst({
         where: { id: payerCustomerId, cafeId },
         select: { id: true, poolWalletMinutes: true },
       });
       if (!payerCheck) {
-        throw new AppError('Customer not found in this cafe', 404, 'CUSTOMER_NOT_FOUND');
+        throw new AppError(
+          "Customer not found in this cafe",
+          404,
+          "CUSTOMER_NOT_FOUND",
+        );
       }
 
       const deducted = await tx.customer.updateMany({
@@ -564,7 +657,7 @@ const startPoolSessionRun = async ({
         throw new AppError(
           `Insufficient wallet balance (${payerCheck.poolWalletMinutes || 0} mins available, ${minsToAllocate} mins requested)`,
           400,
-          'INSUFFICIENT_WALLET_MINUTES'
+          "INSUFFICIENT_WALLET_MINUTES",
         );
       }
 
@@ -577,8 +670,8 @@ const startPoolSessionRun = async ({
         data: {
           customerId: payerCheck.id,
           sessionId: session.id,
-          type: 'DEDUCTION',
-          status: 'APPROVED',
+          type: "DEDUCTION",
+          status: "APPROVED",
           approvedByUserId: actorUserId,
           minutes: -minsToAllocate,
           balanceAfter: updatedPayer.poolWalletMinutes,
@@ -596,13 +689,19 @@ const startPoolSessionRun = async ({
         allocatedMins: minsToAllocate,
       },
     });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "POOL_LOG",
+      entityId: poolLog.id,
+      payload: poolLog,
+    });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'POOL_TIMER_STARTED',
-        entityType: 'PoolLog',
+        action: "POOL_TIMER_STARTED",
+        entityType: "PoolLog",
         entityId: poolLog.id,
         metadata: {
           tableId: session.table.id,
@@ -610,10 +709,10 @@ const startPoolSessionRun = async ({
           billingMode,
           allocatedMins: minsToAllocate,
           payerCustomerId,
-          initiatedBy: 'STAFF',
+          initiatedBy: "STAFF",
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -650,21 +749,28 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
   });
 
   if (!poolLog || poolLog.session.cafeId !== cafeId) {
-    throw new AppError('Pool run not found', 404, 'POOL_LOG_NOT_FOUND');
+    throw new AppError("Pool run not found", 404, "POOL_LOG_NOT_FOUND");
   }
   if (poolLog.endTime) {
-    throw new AppError('Pool timer is already stopped', 400, 'POOL_ALREADY_STOPPED');
+    throw new AppError(
+      "Pool timer is already stopped",
+      400,
+      "POOL_ALREADY_STOPPED",
+    );
   }
 
   const now = new Date();
-  const elapsedMs = Math.max(0, now.getTime() - new Date(poolLog.startTime).getTime());
+  const elapsedMs = Math.max(
+    0,
+    now.getTime() - new Date(poolLog.startTime).getTime(),
+  );
   const actualMinsUsed = Math.max(1, Math.ceil(elapsedMs / 60000));
   const ratePerMin = Number(poolLog.session.table?.hourlyRate || 0) / 60;
 
   let billedAmount = 0;
   let carriedForwardMins = 0;
 
-  if (poolLog.billingMode === 'PREPAID') {
+  if (poolLog.billingMode === "PREPAID") {
     if (actualMinsUsed < poolLog.allocatedMins) {
       carriedForwardMins = poolLog.allocatedMins - actualMinsUsed;
     } else if (actualMinsUsed > poolLog.allocatedMins) {
@@ -686,19 +792,32 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
     });
 
     if (claimed.count === 0) {
-      throw new AppError('Pool timer is already stopped', 400, 'POOL_ALREADY_STOPPED');
+      throw new AppError(
+        "Pool timer is already stopped",
+        400,
+        "POOL_ALREADY_STOPPED",
+      );
     }
 
-    const updatedLog = await tx.poolLog.findUnique({ where: { id: poolLog.id } });
+    const updatedLog = await tx.poolLog.findUnique({
+      where: { id: poolLog.id },
+    });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "POOL_LOG",
+      entityId: updatedLog.id,
+      payload: updatedLog,
+    });
     let updatedCustomer = null;
 
     if (carriedForwardMins > 0) {
       const lastDeduction = await tx.walletTransaction.findFirst({
-        where: { sessionId: poolLog.sessionId, type: 'DEDUCTION' },
-        orderBy: { createdAt: 'desc' },
+        where: { sessionId: poolLog.sessionId, type: "DEDUCTION" },
+        orderBy: { createdAt: "desc" },
         select: { customerId: true },
       });
-      const refundCustomerId = lastDeduction?.customerId || poolLog.session.primaryCustomerId;
+      const refundCustomerId =
+        lastDeduction?.customerId || poolLog.session.primaryCustomerId;
 
       updatedCustomer = await tx.customer.update({
         where: { id: refundCustomerId },
@@ -710,13 +829,13 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
         data: {
           customerId: refundCustomerId,
           sessionId: poolLog.sessionId,
-          type: 'ADJUSTMENT',
-          status: 'APPROVED',
+          type: "ADJUSTMENT",
+          status: "APPROVED",
           ...(actorUserId && { approvedByUserId: actorUserId }),
           minutes: carriedForwardMins,
           balanceAfter: updatedCustomer.poolWalletMinutes,
           amountPaid: 0,
-          notes: `Carried forward ${carriedForwardMins} unused mins from ${poolLog.session.table?.tableCode || 'POOL'}`,
+          notes: `Carried forward ${carriedForwardMins} unused mins from ${poolLog.session.table?.tableCode || "POOL"}`,
         },
       });
     }
@@ -725,8 +844,8 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
       {
         cafeId: poolLog.session.cafeId,
         actorUserId,
-        action: 'POOL_TIMER_STOPPED',
-        entityType: 'PoolLog',
+        action: "POOL_TIMER_STOPPED",
+        entityType: "PoolLog",
         entityId: poolLog.id,
         metadata: {
           tableCode: poolLog.session.table?.tableCode || null,
@@ -734,10 +853,10 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
           actualMinsUsed,
           carriedForwardMins,
           billedAmount,
-          stoppedBy: actorUserId ? 'STAFF' : 'QR_GUEST',
+          stoppedBy: actorUserId ? "STAFF" : "QR_GUEST",
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -760,8 +879,8 @@ const stopPoolSessionRun = async ({ poolLogId, cafeId, actorUserId }) => {
 /**
  * 8. Fast Customer Search by Mobile Number or Name (for Global Typeahead)
  */
-const searchCustomersByPhone = async (cafeId, query = '') => {
-  const q = String(query || '').trim();
+const searchCustomersByPhone = async (cafeId, query = "") => {
+  const q = String(query || "").trim();
   return prisma.customer.findMany({
     where: {
       cafeId,
@@ -776,7 +895,7 @@ const searchCustomersByPhone = async (cafeId, query = '') => {
       poolWalletMinutes: true,
       createdAt: true,
     },
-    orderBy: [{ poolWalletMinutes: 'desc' }, { name: 'asc' }],
+    orderBy: [{ poolWalletMinutes: "desc" }, { name: "asc" }],
     take: 15,
   });
 };
@@ -784,8 +903,8 @@ const searchCustomersByPhone = async (cafeId, query = '') => {
 /**
  * 9. Wallet Money & Player Balance Dashboard
  */
-const getWalletDashboard = async (cafeId, search = '') => {
-  const q = String(search || '').trim();
+const getWalletDashboard = async (cafeId, search = "") => {
+  const q = String(search || "").trim();
   const customerFilter = {
     cafeId,
     ...(q && {
@@ -804,13 +923,13 @@ const getWalletDashboard = async (cafeId, search = '') => {
         createdAt: true,
         _count: { select: { walletTxs: true } },
       },
-      orderBy: [{ poolWalletMinutes: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ poolWalletMinutes: "desc" }, { createdAt: "desc" }],
       take: 100,
     }),
     prisma.walletTransaction.aggregate({
       where: {
-        type: 'RECHARGE',
-        status: 'APPROVED',
+        type: "RECHARGE",
+        status: "APPROVED",
         customer: { cafeId },
       },
       _sum: { amountPaid: true, minutes: true },
@@ -821,17 +940,24 @@ const getWalletDashboard = async (cafeId, search = '') => {
         customer: customerFilter,
       },
       include: {
-        customer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+        customer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            poolWalletMinutes: true,
+          },
+        },
         approvedByUser: { select: { id: true, name: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: 40,
     }),
   ]);
 
   const totalOutstandingMinutes = customers.reduce(
     (sum, c) => sum + (c.poolWalletMinutes || 0),
-    0
+    0,
   );
 
   return {
@@ -840,7 +966,8 @@ const getWalletDashboard = async (cafeId, search = '') => {
       totalMinutesRecharged: Number(approvedRecharges._sum.minutes || 0),
       totalRechargeCount: approvedRecharges._count.id || 0,
       totalOutstandingMinutes,
-      playersWithBalanceCount: customers.filter((c) => c.poolWalletMinutes > 0).length,
+      playersWithBalanceCount: customers.filter((c) => c.poolWalletMinutes > 0)
+        .length,
     },
     customers,
     recentTransactions,
@@ -850,14 +977,17 @@ const getWalletDashboard = async (cafeId, search = '') => {
 /**
  * 10. Wallet Recharge History Endpoint
  */
-const getWalletRecharges = async (cafeId, { status = 'ALL', search = '' } = {}) => {
-  const cleanStatus = String(status || 'ALL').toUpperCase();
-  const q = String(search || '').trim();
-  const allowedStatuses = ['PENDING', 'APPROVED', 'REJECTED'];
+const getWalletRecharges = async (
+  cafeId,
+  { status = "ALL", search = "" } = {},
+) => {
+  const cleanStatus = String(status || "ALL").toUpperCase();
+  const q = String(search || "").trim();
+  const allowedStatuses = ["PENDING", "APPROVED", "REJECTED"];
 
   return prisma.walletTransaction.findMany({
     where: {
-      type: 'RECHARGE',
+      type: "RECHARGE",
       ...(allowedStatuses.includes(cleanStatus) ? { status: cleanStatus } : {}),
       customer: {
         cafeId,
@@ -867,11 +997,13 @@ const getWalletRecharges = async (cafeId, { status = 'ALL', search = '' } = {}) 
       },
     },
     include: {
-      customer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+      customer: {
+        select: { id: true, name: true, phone: true, poolWalletMinutes: true },
+      },
       approvedByUser: { select: { id: true, name: true } },
       session: { select: { id: true, table: { select: { tableCode: true } } } },
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
     take: 150,
   });
 };

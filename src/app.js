@@ -134,7 +134,7 @@ function createApp() {
     }
   });
 
-  app.use("/api", syncRoutes); // Mounting sync routes
+  app.use("/api/sync", syncRoutes);
   // Domain Modules
   app.use("/api/auth", authRoutes);
   app.use("/api/admin", adminRoutes);
@@ -150,12 +150,10 @@ function createApp() {
 
   // 404 Handler
   app.use((req, res) => {
-    res
-      .status(404)
-      .json({
-        error: `Route ${req.originalUrl} not found`,
-        code: "ROUTE_NOT_FOUND",
-      });
+    res.status(404).json({
+      error: `Route ${req.originalUrl} not found`,
+      code: "ROUTE_NOT_FOUND",
+    });
   });
 
   // Centralized Error Handler

@@ -1,6 +1,7 @@
-const prisma = require('../../config/db');
-const AppError = require('../../common/errors/AppError');
-const { recordAudit } = require('../../common/services/audit.service');
+const prisma = require("../../config/db");
+const AppError = require("../../common/errors/AppError");
+const { recordAudit } = require("../../common/services/audit.service");
+const { enqueueSyncEvent } = require("../../sync/outbox");
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -11,7 +12,7 @@ const SHIFT_INCLUDE = {
     include: {
       recordedByUser: { select: { id: true, name: true, role: true } },
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   },
 };
 
@@ -45,7 +46,7 @@ const computeShiftLiveMetrics = async (db, cafeId, shift) => {
   const [cashPaymentsAgg, cashWalletAgg, cashExpenseAgg] = await Promise.all([
     db.payment.aggregate({
       where: {
-        method: 'CASH',
+        method: "CASH",
         paidAt: windowFilter,
         session: { cafeId },
       },
@@ -53,9 +54,9 @@ const computeShiftLiveMetrics = async (db, cafeId, shift) => {
     }),
     db.walletTransaction.aggregate({
       where: {
-        type: 'RECHARGE',
-        status: 'APPROVED',
-        paymentMethod: 'CASH',
+        type: "RECHARGE",
+        status: "APPROVED",
+        paymentMethod: "CASH",
         createdAt: windowFilter,
         customer: { cafeId },
       },
@@ -66,7 +67,7 @@ const computeShiftLiveMetrics = async (db, cafeId, shift) => {
         cafeId,
         cashShiftId: shift.id,
         deductFromCashShift: true,
-        paymentMethod: 'CASH',
+        paymentMethod: "CASH",
       },
       _sum: { amount: true },
     }),
@@ -76,11 +77,18 @@ const computeShiftLiveMetrics = async (db, cafeId, shift) => {
   const cashSales = round2(cashPaymentsAgg._sum?.grandTotal || 0);
   const cashWalletRecharges = round2(cashWalletAgg._sum?.amountPaid || 0);
   const pettyCashTotal = round2(
-    (shift.pettyCashExpenses || []).reduce((sum, exp) => sum + Number(exp.amount || 0), 0)
+    (shift.pettyCashExpenses || []).reduce(
+      (sum, exp) => sum + Number(exp.amount || 0),
+      0,
+    ),
   );
   const cashCafeExpenses = round2(cashExpenseAgg._sum?.amount || 0);
   const expectedCash = round2(
-    openingFloat + cashSales + cashWalletRecharges - pettyCashTotal - cashCafeExpenses
+    openingFloat +
+      cashSales +
+      cashWalletRecharges -
+      pettyCashTotal -
+      cashCafeExpenses,
   );
 
   return {
@@ -96,22 +104,26 @@ const computeShiftLiveMetrics = async (db, cafeId, shift) => {
 const getCurrentShift = async (cafeId) => {
   const [openShift, closedShifts] = await Promise.all([
     prisma.cashShift.findFirst({
-      where: { cafeId, status: 'OPEN' },
+      where: { cafeId, status: "OPEN" },
       include: SHIFT_INCLUDE,
-      orderBy: { openedAt: 'desc' },
+      orderBy: { openedAt: "desc" },
     }),
     prisma.cashShift.findMany({
-      where: { cafeId, status: 'CLOSED' },
+      where: { cafeId, status: "CLOSED" },
       include: SHIFT_INCLUDE,
-      orderBy: { closedAt: 'desc' },
+      orderBy: { closedAt: "desc" },
       take: 25,
     }),
   ]);
 
-  const liveMetrics = openShift ? await computeShiftLiveMetrics(prisma, cafeId, openShift) : null;
+  const liveMetrics = openShift
+    ? await computeShiftLiveMetrics(prisma, cafeId, openShift)
+    : null;
 
   return {
-    activeShift: openShift ? formatShift({ ...openShift, expectedCash: liveMetrics.expectedCash }) : null,
+    activeShift: openShift
+      ? formatShift({ ...openShift, expectedCash: liveMetrics.expectedCash })
+      : null,
     liveMetrics,
     history: closedShifts.map(formatShift),
   };
@@ -122,13 +134,13 @@ const openShift = async (cafeId, actorUserId, { openingFloat = 0 } = {}) => {
 
   return prisma.$transaction(async (tx) => {
     const existingOpen = await tx.cashShift.findFirst({
-      where: { cafeId, status: 'OPEN' },
+      where: { cafeId, status: "OPEN" },
     });
     if (existingOpen) {
       throw new AppError(
-        'A cash drawer shift is already open for this cafe. Close it before opening another.',
+        "A cash drawer shift is already open for this cafe. Close it before opening another.",
         409,
-        'SHIFT_ALREADY_OPEN'
+        "SHIFT_ALREADY_OPEN",
       );
     }
 
@@ -136,23 +148,29 @@ const openShift = async (cafeId, actorUserId, { openingFloat = 0 } = {}) => {
       data: {
         cafeId,
         openedByUserId: actorUserId,
-        status: 'OPEN',
+        status: "OPEN",
         openingFloat: floatAmount,
         expectedCash: floatAmount,
       },
       include: SHIFT_INCLUDE,
+    });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "CASH_SHIFT",
+      entityId: created.id,
+      payload: created,
     });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'SHIFT_OPENED',
-        entityType: 'CashShift',
+        action: "SHIFT_OPENED",
+        entityType: "CashShift",
         entityId: created.id,
         metadata: { openingFloat: floatAmount },
       },
-      tx
+      tx,
     );
 
     const liveMetrics = await computeShiftLiveMetrics(tx, cafeId, created);
@@ -163,7 +181,12 @@ const openShift = async (cafeId, actorUserId, { openingFloat = 0 } = {}) => {
   });
 };
 
-const addPettyCash = async (cafeId, shiftId, actorUserId, { amount, reason }) => {
+const addPettyCash = async (
+  cafeId,
+  shiftId,
+  actorUserId,
+  { amount, reason },
+) => {
   const cleanAmount = round2(amount);
   const cleanReason = String(reason).trim();
 
@@ -173,10 +196,18 @@ const addPettyCash = async (cafeId, shiftId, actorUserId, { amount, reason }) =>
       include: SHIFT_INCLUDE,
     });
     if (!shift) {
-      throw new AppError('Cash shift not found in this cafe', 404, 'SHIFT_NOT_FOUND');
+      throw new AppError(
+        "Cash shift not found in this cafe",
+        404,
+        "SHIFT_NOT_FOUND",
+      );
     }
-    if (shift.status !== 'OPEN') {
-      throw new AppError('Cannot record petty cash on a closed shift', 400, 'SHIFT_NOT_OPEN');
+    if (shift.status !== "OPEN") {
+      throw new AppError(
+        "Cannot record petty cash on a closed shift",
+        400,
+        "SHIFT_NOT_OPEN",
+      );
     }
 
     const expense = await tx.pettyCashExpense.create({
@@ -197,21 +228,31 @@ const addPettyCash = async (cafeId, shiftId, actorUserId, { amount, reason }) =>
     });
     const liveMetrics = await computeShiftLiveMetrics(tx, cafeId, refreshed);
 
-    await tx.cashShift.update({
+    const updatedShift = await tx.cashShift.update({
       where: { id: shift.id },
       data: { expectedCash: liveMetrics.expectedCash },
+    });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "CASH_SHIFT",
+      entityId: updatedShift.id,
+      payload: updatedShift,
     });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'PETTY_CASH_LOGGED',
-        entityType: 'PettyCashExpense',
+        action: "PETTY_CASH_LOGGED",
+        entityType: "PettyCashExpense",
         entityId: expense.id,
-        metadata: { shiftId: shift.id, amount: cleanAmount, reason: cleanReason },
+        metadata: {
+          shiftId: shift.id,
+          amount: cleanAmount,
+          reason: cleanReason,
+        },
       },
-      tx
+      tx,
     );
 
     return {
@@ -221,30 +262,46 @@ const addPettyCash = async (cafeId, shiftId, actorUserId, { amount, reason }) =>
   });
 };
 
-const closeShift = async (cafeId, shiftId, actorUserId, { actualCountedCash, closingNotes = '' }) => {
+const closeShift = async (
+  cafeId,
+  shiftId,
+  actorUserId,
+  { actualCountedCash, closingNotes = "" },
+) => {
   const counted = round2(actualCountedCash);
   const cleanNotes = closingNotes ? String(closingNotes).trim() : null;
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const shift = await tx.cashShift.findFirst({
       where: { id: shiftId, cafeId },
       include: SHIFT_INCLUDE,
     });
     if (!shift) {
-      throw new AppError('Cash shift not found in this cafe', 404, 'SHIFT_NOT_FOUND');
+      throw new AppError(
+        "Cash shift not found in this cafe",
+        404,
+        "SHIFT_NOT_FOUND",
+      );
     }
-    if (shift.status !== 'OPEN') {
-      throw new AppError('Shift is already closed', 400, 'SHIFT_ALREADY_CLOSED');
+    if (shift.status !== "OPEN") {
+      throw new AppError(
+        "Shift is already closed",
+        400,
+        "SHIFT_ALREADY_CLOSED",
+      );
     }
 
     const closedAt = new Date();
-    const liveMetrics = await computeShiftLiveMetrics(tx, cafeId, { ...shift, closedAt });
+    const liveMetrics = await computeShiftLiveMetrics(tx, cafeId, {
+      ...shift,
+      closedAt,
+    });
     const variance = round2(counted - liveMetrics.expectedCash);
 
     const updated = await tx.cashShift.update({
       where: { id: shift.id },
       data: {
-        status: 'CLOSED',
+        status: "CLOSED",
         closedByUserId: actorUserId,
         expectedCash: liveMetrics.expectedCash,
         actualCountedCash: counted,
@@ -254,13 +311,19 @@ const closeShift = async (cafeId, shiftId, actorUserId, { actualCountedCash, clo
       },
       include: SHIFT_INCLUDE,
     });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "CASH_SHIFT",
+      entityId: updated.id,
+      payload: updated,
+    });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'SHIFT_CLOSED',
-        entityType: 'CashShift',
+        action: "SHIFT_CLOSED",
+        entityType: "CashShift",
         entityId: updated.id,
         metadata: {
           openingFloat: liveMetrics.openingFloat,
@@ -273,7 +336,7 @@ const closeShift = async (cafeId, shiftId, actorUserId, { actualCountedCash, clo
           closingNotes: cleanNotes,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -281,53 +344,63 @@ const closeShift = async (cafeId, shiftId, actorUserId, { actualCountedCash, clo
       liveMetrics,
     };
   });
+  if (process.env.SYNC_MODE === "HUB") {
+    const { runLocalBackup } = require("../../sync/localBackup");
+    await runLocalBackup();
+  }
+  return result;
 };
 
 const getOwnerRedFlags = async (cafeId) => {
-  const [shiftsWithVariance, pinCancelAudits, wastageTxs, rejectedWallets] = await Promise.all([
-    prisma.cashShift.findMany({
-      where: { cafeId, status: 'CLOSED', variance: { not: 0 } },
-      include: {
-        openedByUser: { select: { id: true, name: true } },
-        closedByUser: { select: { id: true, name: true } },
-      },
-      orderBy: { closedAt: 'desc' },
-      take: 25,
-    }),
-    prisma.auditLog.findMany({
-      where: {
-        cafeId,
-        action: { in: ['ORDER_CANCELLED', 'ORDER_ITEM_CANCELLED'] },
-      },
-      include: { actorUser: { select: { id: true, name: true, role: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 25,
-    }),
-    prisma.inventoryTransaction.findMany({
-      where: {
-        type: 'WASTAGE',
-        inventoryItem: { cafeId },
-      },
-      include: {
-        inventoryItem: { select: { id: true, name: true, unit: true, costPerUnit: true } },
-        createdByUser: { select: { id: true, name: true, role: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 25,
-    }),
-    prisma.walletTransaction.findMany({
-      where: {
-        status: 'REJECTED',
-        customer: { cafeId },
-      },
-      include: {
-        customer: { select: { id: true, name: true, phone: true } },
-        approvedByUser: { select: { id: true, name: true, role: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 25,
-    }),
-  ]);
+  const [shiftsWithVariance, pinCancelAudits, wastageTxs, rejectedWallets] =
+    await Promise.all([
+      prisma.cashShift.findMany({
+        where: { cafeId, status: "CLOSED", variance: { not: 0 } },
+        include: {
+          openedByUser: { select: { id: true, name: true } },
+          closedByUser: { select: { id: true, name: true } },
+        },
+        orderBy: { closedAt: "desc" },
+        take: 25,
+      }),
+      prisma.auditLog.findMany({
+        where: {
+          cafeId,
+          action: { in: ["ORDER_CANCELLED", "ORDER_ITEM_CANCELLED"] },
+        },
+        include: {
+          actorUser: { select: { id: true, name: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+      }),
+      prisma.inventoryTransaction.findMany({
+        where: {
+          type: "WASTAGE",
+          inventoryItem: { cafeId },
+        },
+        include: {
+          inventoryItem: {
+            select: { id: true, name: true, unit: true, costPerUnit: true },
+          },
+          createdByUser: { select: { id: true, name: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+      }),
+      prisma.walletTransaction.findMany({
+        where: {
+          status: "REJECTED",
+          customer: { cafeId },
+        },
+        include: {
+          customer: { select: { id: true, name: true, phone: true } },
+          approvedByUser: { select: { id: true, name: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+      }),
+    ]);
 
   const alerts = [];
 
@@ -336,27 +409,30 @@ const getOwnerRedFlags = async (cafeId) => {
     const isShortage = variance < 0;
     alerts.push({
       id: `shift-${s.id}`,
-      category: 'SHIFT_VARIANCE',
-      severity: isShortage ? 'HIGH' : 'MEDIUM',
+      category: "SHIFT_VARIANCE",
+      severity: isShortage ? "HIGH" : "MEDIUM",
       title: isShortage
         ? `Cash Drawer Shortage of ₹${Math.abs(variance).toFixed(2)}`
         : `Cash Drawer Surplus of +₹${variance.toFixed(2)}`,
-      description: `Expected ₹${round2(s.expectedCash).toFixed(2)}, Counted ₹${round2(s.actualCountedCash).toFixed(2)}${s.closingNotes ? ` · "${s.closingNotes}"` : ''}`,
-      actorName: s.closedByUser?.name || s.openedByUser?.name || 'Manager',
+      description: `Expected ₹${round2(s.expectedCash).toFixed(2)}, Counted ₹${round2(s.actualCountedCash).toFixed(2)}${s.closingNotes ? ` · "${s.closingNotes}"` : ""}`,
+      actorName: s.closedByUser?.name || s.openedByUser?.name || "Manager",
       amount: variance,
       occurredAt: s.closedAt || s.openedAt,
     });
   }
 
   for (const a of pinCancelAudits) {
-    const meta = a.metadata && typeof a.metadata === 'object' ? a.metadata : {};
+    const meta = a.metadata && typeof a.metadata === "object" ? a.metadata : {};
     alerts.push({
       id: `audit-${a.id}`,
-      category: 'PIN_CANCELLATION',
-      severity: 'HIGH',
-      title: a.action === 'ORDER_CANCELLED' ? 'PIN Order Cancellation' : 'PIN Order Item Cancellation',
-      description: `${meta.cancelReason || 'Cancelled via staff PIN'}${meta.orderId ? ` (Order #${String(meta.orderId).slice(0, 6)})` : ''}`,
-      actorName: a.actorUser?.name || 'Staff',
+      category: "PIN_CANCELLATION",
+      severity: "HIGH",
+      title:
+        a.action === "ORDER_CANCELLED"
+          ? "PIN Order Cancellation"
+          : "PIN Order Item Cancellation",
+      description: `${meta.cancelReason || "Cancelled via staff PIN"}${meta.orderId ? ` (Order #${String(meta.orderId).slice(0, 6)})` : ""}`,
+      actorName: a.actorUser?.name || "Staff",
       amount: null,
       occurredAt: a.createdAt,
     });
@@ -370,11 +446,11 @@ const getOwnerRedFlags = async (cafeId) => {
     const loss = round2(Math.abs(Number(w.quantityChange || 0)) * unitCost);
     alerts.push({
       id: `waste-${w.id}`,
-      category: 'INVENTORY_WASTAGE',
-      severity: loss >= 500 ? 'HIGH' : 'MEDIUM',
-      title: `Wastage: ${w.inventoryItem?.name || 'Ingredient'} (-${Math.abs(w.quantityChange)} ${w.inventoryItem?.unit || ''})`,
-      description: `Loss ₹${loss.toFixed(2)} · ${w.notes || 'Spoilage / wastage logged'}`,
-      actorName: w.createdByUser?.name || 'Staff',
+      category: "INVENTORY_WASTAGE",
+      severity: loss >= 500 ? "HIGH" : "MEDIUM",
+      title: `Wastage: ${w.inventoryItem?.name || "Ingredient"} (-${Math.abs(w.quantityChange)} ${w.inventoryItem?.unit || ""})`,
+      description: `Loss ₹${loss.toFixed(2)} · ${w.notes || "Spoilage / wastage logged"}`,
+      actorName: w.createdByUser?.name || "Staff",
       amount: -loss,
       occurredAt: w.createdAt,
     });
@@ -383,17 +459,20 @@ const getOwnerRedFlags = async (cafeId) => {
   for (const r of rejectedWallets) {
     alerts.push({
       id: `wallet-${r.id}`,
-      category: 'REJECTED_WALLET_TOPUP',
-      severity: 'LOW',
+      category: "REJECTED_WALLET_TOPUP",
+      severity: "LOW",
       title: `Rejected Wallet Recharge (+${r.minutes} mins · ₹${round2(r.amountPaid).toFixed(0)})`,
-      description: `${r.customer?.name || 'Guest'} (${r.customer?.phone || ''})${r.notes ? ` · ${r.notes}` : ''}`,
-      actorName: r.approvedByUser?.name || 'Staff',
+      description: `${r.customer?.name || "Guest"} (${r.customer?.phone || ""})${r.notes ? ` · ${r.notes}` : ""}`,
+      actorName: r.approvedByUser?.name || "Staff",
       amount: round2(r.amountPaid),
       occurredAt: r.createdAt,
     });
   }
 
-  alerts.sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+  alerts.sort(
+    (a, b) =>
+      new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+  );
 
   return {
     summary: {

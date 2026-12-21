@@ -1,10 +1,11 @@
-const crypto = require('crypto');
-const QRCode = require('qrcode');
-const prisma = require('../../config/db');
-const AppError = require('../../common/errors/AppError');
-const { recordAudit } = require('../../common/services/audit.service');
-const { assertTableGeofence } = require('../../common/utils/geo');
-const inventoryService = require('../inventory/inventory.service');
+const crypto = require("crypto");
+const QRCode = require("qrcode");
+const prisma = require("../../config/db");
+const AppError = require("../../common/errors/AppError");
+const { recordAudit } = require("../../common/services/audit.service");
+const { assertTableGeofence } = require("../../common/utils/geo");
+const inventoryService = require("../inventory/inventory.service");
+const { enqueueSyncEvent } = require("../../sync/outbox");
 
 const ORDER_INCLUDE = {
   orderedByCustomer: { select: { id: true, name: true, phone: true } },
@@ -42,17 +43,55 @@ const ORDER_INCLUDE = {
   },
 };
 
+const enqueueOrderSyncEvent = async (
+  tx,
+  cafeId,
+  orderId,
+  action = "UPSERT",
+) => {
+  if (action === "DELETE") {
+    return enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "ORDER",
+      entityId: orderId,
+      action,
+    });
+  }
+  const order = await tx.order.findFirst({
+    where: { id: orderId, session: { cafeId } },
+    include: {
+      orderedByCustomer: true,
+      items: { include: { addons: true } },
+      session: { include: { primaryCustomer: true } },
+    },
+  });
+  if (!order) return null;
+  const { session, orderedByCustomer, ...orderData } = order;
+  const { primaryCustomer, ...sessionData } = session;
+  return enqueueSyncEvent(tx, {
+    cafeId,
+    entityType: "ORDER",
+    entityId: order.id,
+    payload: {
+      order: orderData,
+      session: sessionData,
+      customer: primaryCustomer,
+      orderedByCustomer,
+    },
+  });
+};
+
 const getActiveCafeMenu = async (cafeId) => {
   const rawMenuItems = await prisma.menuItem.findMany({
     where: { cafeId, isAvailable: true },
     include: {
-      variants: { where: { isAvailable: true }, orderBy: { price: 'asc' } },
+      variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
       addonLinks: {
         where: { cafeAddon: { isAvailable: true } },
         include: { cafeAddon: true },
       },
     },
-    orderBy: [{ category: 'asc' }, { name: 'asc' }],
+    orderBy: [{ category: "asc" }, { name: "asc" }],
   });
 
   return rawMenuItems.map(({ addonLinks, ...item }) => ({
@@ -98,20 +137,24 @@ const getPublicTableContext = async (qrToken, { lat, lng } = {}) => {
   });
 
   if (!table || !table.isActive) {
-    throw new AppError('Invalid or inactive table QR code', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "Invalid or inactive table QR code",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
   if (!table.cafe.isActive) {
     throw new AppError(
-      'This cafe is currently inactive. Operations are temporarily suspended.',
+      "This cafe is currently inactive. Operations are temporarily suspended.",
       403,
-      'CAFE_INACTIVE'
+      "CAFE_INACTIVE",
     );
   }
   if (table.planLocked) {
     throw new AppError(
-      'This table is currently locked under the cafe SaaS plan.',
+      "This table is currently locked under the cafe SaaS plan.",
       403,
-      'TABLE_PLAN_LOCKED'
+      "TABLE_PLAN_LOCKED",
     );
   }
 
@@ -122,7 +165,7 @@ const getPublicTableContext = async (qrToken, { lat, lng } = {}) => {
   const [menu, activeSession] = await Promise.all([
     getActiveCafeMenu(table.cafeId),
     prisma.session.findFirst({
-      where: { tableId: table.id, status: 'OPEN' },
+      where: { tableId: table.id, status: "OPEN" },
       include: {
         primaryCustomer: { select: { id: true, name: true, phone: true } },
       },
@@ -166,20 +209,24 @@ const startOrJoinTableSession = async (qrToken, { name, phone, lat, lng }) => {
   });
 
   if (!table || !table.isActive) {
-    throw new AppError('Invalid or inactive table QR code', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "Invalid or inactive table QR code",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
   if (!table.cafe.isActive) {
     throw new AppError(
-      'This cafe is currently inactive. Operations are temporarily suspended.',
+      "This cafe is currently inactive. Operations are temporarily suspended.",
       403,
-      'CAFE_INACTIVE'
+      "CAFE_INACTIVE",
     );
   }
   if (table.planLocked) {
     throw new AppError(
-      'This table is currently locked under the cafe SaaS plan.',
+      "This table is currently locked under the cafe SaaS plan.",
       403,
-      'TABLE_PLAN_LOCKED'
+      "TABLE_PLAN_LOCKED",
     );
   }
 
@@ -199,7 +246,7 @@ const startOrJoinTableSession = async (qrToken, { name, phone, lat, lng }) => {
   });
 
   let session = await prisma.session.findFirst({
-    where: { tableId: table.id, status: 'OPEN' },
+    where: { tableId: table.id, status: "OPEN" },
     include: {
       primaryCustomer: { select: { id: true, name: true, phone: true } },
       table: { select: { id: true, tableCode: true, type: true } },
@@ -215,7 +262,7 @@ const startOrJoinTableSession = async (qrToken, { name, phone, lat, lng }) => {
         cafeId: table.cafeId,
         tableId: table.id,
         primaryCustomerId: customer.id,
-        status: 'OPEN',
+        status: "OPEN",
       },
       include: {
         primaryCustomer: { select: { id: true, name: true, phone: true } },
@@ -259,7 +306,7 @@ const prepareOrderItems = async ({ cafeId, items, autoAccept = false }) => {
       throw new AppError(
         `Menu item unavailable or not found: ${reqItem.menuItemId}`,
         400,
-        'ITEM_UNAVAILABLE'
+        "ITEM_UNAVAILABLE",
       );
     }
 
@@ -268,12 +315,14 @@ const prepareOrderItems = async ({ cafeId, items, autoAccept = false }) => {
     const requestedVariantId = reqItem.menuVariantId || reqItem.variantId;
 
     if (requestedVariantId) {
-      const variant = menuItem.variants.find((v) => v.id === requestedVariantId);
+      const variant = menuItem.variants.find(
+        (v) => v.id === requestedVariantId,
+      );
       if (!variant || !variant.isAvailable) {
         throw new AppError(
           `Selected variant is unavailable for ${menuItem.name}`,
           400,
-          'VARIANT_UNAVAILABLE'
+          "VARIANT_UNAVAILABLE",
         );
       }
       unitPrice = variant.price;
@@ -289,7 +338,7 @@ const prepareOrderItems = async ({ cafeId, items, autoAccept = false }) => {
     }
 
     const allowedAddonsMap = new Map(
-      menuItem.addonLinks.map((link) => [link.cafeAddon.id, link.cafeAddon])
+      menuItem.addonLinks.map((link) => [link.cafeAddon.id, link.cafeAddon]),
     );
 
     const addonCreates = [];
@@ -300,7 +349,7 @@ const prepareOrderItems = async ({ cafeId, items, autoAccept = false }) => {
           throw new AppError(
             `Selected add-on is unavailable or not linked to ${menuItem.name}`,
             400,
-            'ADDON_UNAVAILABLE'
+            "ADDON_UNAVAILABLE",
           );
         }
         addonCreates.push({
@@ -310,7 +359,8 @@ const prepareOrderItems = async ({ cafeId, items, autoAccept = false }) => {
       }
     }
 
-    const initialKdsStatus = autoAccept && !menuItem.requiresKitchen ? 'READY' : 'QUEUED';
+    const initialKdsStatus =
+      autoAccept && !menuItem.requiresKitchen ? "READY" : "QUEUED";
 
     preparedItems.push({
       menuItemId: menuItem.id,
@@ -342,22 +392,23 @@ const createOrderBatch = async ({
   actorUser = null,
 }) => {
   const isStaffActor = Boolean(
-    actorUser && ['WAITER', 'MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(actorUser.role)
+    actorUser &&
+    ["WAITER", "MANAGER", "OWNER", "SUPER_ADMIN"].includes(actorUser.role),
   );
 
   if (autoAccept && !isStaffActor) {
     throw new AppError(
-      'Only authorized staff can place auto-accepted walk-in orders',
+      "Only authorized staff can place auto-accepted walk-in orders",
       403,
-      'FORBIDDEN'
+      "FORBIDDEN",
     );
   }
 
   if (!sessionId && tableId && !isStaffActor) {
     throw new AppError(
-      'Only authorized staff can place direct table orders',
+      "Only authorized staff can place direct table orders",
       403,
-      'FORBIDDEN'
+      "FORBIDDEN",
     );
   }
 
@@ -373,55 +424,67 @@ const createOrderBatch = async ({
       },
     });
 
-    if (!session || session.status !== 'OPEN') {
-      throw new AppError('Active open session not found', 404, 'SESSION_NOT_OPEN');
+    if (!session || session.status !== "OPEN") {
+      throw new AppError(
+        "Active open session not found",
+        404,
+        "SESSION_NOT_OPEN",
+      );
     }
 
     if (session.table?.planLocked) {
       throw new AppError(
-        'This table is currently locked under the cafe SaaS plan.',
+        "This table is currently locked under the cafe SaaS plan.",
         403,
-        'TABLE_PLAN_LOCKED'
+        "TABLE_PLAN_LOCKED",
       );
     }
 
     if (
       actorUser &&
-      actorUser.role !== 'SUPER_ADMIN' &&
+      actorUser.role !== "SUPER_ADMIN" &&
       actorUser.cafeId !== session.cafeId
     ) {
-      throw new AppError('Session does not belong to your cafe', 403, 'FORBIDDEN');
+      throw new AppError(
+        "Session does not belong to your cafe",
+        403,
+        "FORBIDDEN",
+      );
     }
     targetCafeId = session.cafeId;
   } else if (tableId) {
     const table = await prisma.table.findUnique({
       where: { id: tableId },
       include: {
-        sessions: { where: { status: 'OPEN' }, take: 1 },
+        sessions: { where: { status: "OPEN" }, take: 1 },
       },
     });
     if (!table || !table.isActive) {
-      throw new AppError('Active table not found', 404, 'TABLE_NOT_FOUND');
+      throw new AppError("Active table not found", 404, "TABLE_NOT_FOUND");
     }
     if (table.planLocked) {
       throw new AppError(
-        'This table is currently locked under the cafe SaaS plan.',
+        "This table is currently locked under the cafe SaaS plan.",
         403,
-        'TABLE_PLAN_LOCKED'
+        "TABLE_PLAN_LOCKED",
       );
     }
     if (
       actorUser &&
-      actorUser.role !== 'SUPER_ADMIN' &&
+      actorUser.role !== "SUPER_ADMIN" &&
       actorUser.cafeId !== table.cafeId
     ) {
-      throw new AppError('Table does not belong to your cafe', 403, 'FORBIDDEN');
+      throw new AppError(
+        "Table does not belong to your cafe",
+        403,
+        "FORBIDDEN",
+      );
     }
     if (table.mergedIntoTableId) {
       throw new AppError(
-        'Table is merged into another table. Add items to the primary table instead.',
+        "Table is merged into another table. Add items to the primary table instead.",
         400,
-        'TABLE_MERGED'
+        "TABLE_MERGED",
       );
     }
 
@@ -429,7 +492,9 @@ const createOrderBatch = async ({
     session = table.sessions[0] || null;
   }
 
-  const effectiveAutoAccept = Boolean(autoAccept || (!sessionId && tableId && isStaffActor));
+  const effectiveAutoAccept = Boolean(
+    autoAccept || (!sessionId && tableId && isStaffActor),
+  );
 
   const preparedItems = await prepareOrderItems({
     cafeId: targetCafeId,
@@ -443,17 +508,20 @@ const createOrderBatch = async ({
 
     if (!activeSession && tableId) {
       const existingOpen = await tx.session.findFirst({
-        where: { cafeId: targetCafeId, tableId, status: 'OPEN' },
+        where: { cafeId: targetCafeId, tableId, status: "OPEN" },
       });
 
       if (existingOpen) {
         activeSession = existingOpen;
       } else {
-        const cleanPhone = String(customerPhone || '').trim() || '0000000000';
-        const cleanName = String(customerName || '').trim() || 'Walk-in Guest';
+        const cleanPhone = String(customerPhone || "").trim() || "0000000000";
+        const cleanName = String(customerName || "").trim() || "Walk-in Guest";
         const customer = await tx.customer.upsert({
           where: { cafeId_phone: { cafeId: targetCafeId, phone: cleanPhone } },
-          update: customerName && String(customerName).trim() ? { name: cleanName } : {},
+          update:
+            customerName && String(customerName).trim()
+              ? { name: cleanName }
+              : {},
           create: { cafeId: targetCafeId, name: cleanName, phone: cleanPhone },
         });
 
@@ -462,30 +530,36 @@ const createOrderBatch = async ({
             cafeId: targetCafeId,
             tableId,
             primaryCustomerId: customer.id,
-            status: 'OPEN',
+            status: "OPEN",
           },
         });
         openedNewSession = true;
       }
     }
 
-    const resolvedCustomerId = orderedByCustomerId || activeSession.primaryCustomerId;
+    const resolvedCustomerId =
+      orderedByCustomerId || activeSession.primaryCustomerId;
     const cust = await tx.customer.findFirst({
       where: { id: resolvedCustomerId, cafeId: targetCafeId },
     });
     if (!cust) {
-      throw new AppError('Customer does not belong to this cafe', 400, 'INVALID_CUSTOMER');
+      throw new AppError(
+        "Customer does not belong to this cafe",
+        400,
+        "INVALID_CUSTOMER",
+      );
     }
 
     const order = await tx.order.create({
       data: {
         sessionId: activeSession.id,
         orderedByCustomerId: resolvedCustomerId,
-        status: effectiveAutoAccept ? 'ACCEPTED' : 'PENDING_WAITER',
+        status: effectiveAutoAccept ? "ACCEPTED" : "PENDING_WAITER",
         items: { create: preparedItems },
       },
       include: ORDER_INCLUDE,
     });
+    await enqueueOrderSyncEvent(tx, targetCafeId, order.id);
 
     let inventoryEffects = null;
     if (effectiveAutoAccept) {
@@ -502,8 +576,8 @@ const createOrderBatch = async ({
           {
             cafeId: targetCafeId,
             actorUserId: actorUser.id,
-            action: 'WALKIN_ORDER_ACCEPTED',
-            entityType: 'Order',
+            action: "WALKIN_ORDER_ACCEPTED",
+            entityType: "Order",
             entityId: order.id,
             metadata: {
               sessionId: activeSession.id,
@@ -512,13 +586,13 @@ const createOrderBatch = async ({
               itemCount: order.items.length,
             },
           },
-          tx
+          tx,
         );
       }
     }
 
     if (inventoryEffects) {
-      Object.defineProperty(order, '_inventoryEffects', {
+      Object.defineProperty(order, "_inventoryEffects", {
         value: inventoryEffects,
         enumerable: false,
       });
@@ -532,19 +606,23 @@ const round2 = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 
 const formatReceiptNumber = (session) => {
   const year = new Date(session?.openedAt || Date.now()).getFullYear();
-  return `INV-${year}-${String(session?.id || '').slice(0, 6).toUpperCase()}`;
+  return `INV-${year}-${String(session?.id || "")
+    .slice(0, 6)
+    .toUpperCase()}`;
 };
 
 const formatBillComment = (session, receiptNumber) => {
-  const ref = session?.table?.tableCode || session?.takeawayCode || '';
+  const ref = session?.table?.tableCode || session?.takeawayCode || "";
   return ref ? `Bill ${receiptNumber} (${ref})` : `Bill ${receiptNumber}`;
 };
 
-const buildUpiUri = (cafe, amount, note = '') => {
+const buildUpiUri = (cafe, amount, note = "") => {
   if (!cafe?.upiId || Number(amount) <= 0) return null;
-  const tnPart = note ? `&tn=${encodeURIComponent(String(note).slice(0, 50))}` : '';
+  const tnPart = note
+    ? `&tn=${encodeURIComponent(String(note).slice(0, 50))}`
+    : "";
   return `upi://pay?pa=${encodeURIComponent(cafe.upiId)}&pn=${encodeURIComponent(
-    cafe.name || 'Cafe'
+    cafe.name || "Cafe",
   )}&am=${Number(amount).toFixed(2)}&cu=INR${tnPart}`;
 };
 
@@ -553,11 +631,15 @@ const computeSessionTotals = (session) => {
   let foodTaxTotal = 0;
 
   for (const order of session.orders || []) {
-    if (order.status === 'CANCELLED') continue;
+    if (order.status === "CANCELLED") continue;
     for (const item of order.items || []) {
-      if (item.kdsStatus === 'CANCELLED') continue;
-      const addonsSum = (item.addons || []).reduce((sum, a) => sum + Number(a.unitPrice || 0), 0);
-      const lineGross = (Number(item.unitPrice || 0) + addonsSum) * Number(item.quantity || 1);
+      if (item.kdsStatus === "CANCELLED") continue;
+      const addonsSum = (item.addons || []).reduce(
+        (sum, a) => sum + Number(a.unitPrice || 0),
+        0,
+      );
+      const lineGross =
+        (Number(item.unitPrice || 0) + addonsSum) * Number(item.quantity || 1);
 
       if (session.cafe?.gstEnabled && Number(item.taxPercentage || 0) > 0) {
         if (session.cafe.taxInclusive) {
@@ -592,12 +674,17 @@ const computeSessionTotals = (session) => {
     } else if (ratePerMin > 0) {
       const elapsedMins = Math.max(
         1,
-        Math.ceil(Math.max(0, nowMs - new Date(log.startTime).getTime()) / 60000)
+        Math.ceil(
+          Math.max(0, nowMs - new Date(log.startTime).getTime()) / 60000,
+        ),
       );
-      if (log.billingMode === 'POSTPAID') {
+      if (log.billingMode === "POSTPAID") {
         runningPoolEstimate += elapsedMins * ratePerMin;
-      } else if (log.billingMode === 'PREPAID') {
-        const overtimeMins = Math.max(0, elapsedMins - Number(log.allocatedMins || 0));
+      } else if (log.billingMode === "PREPAID") {
+        const overtimeMins = Math.max(
+          0,
+          elapsedMins - Number(log.allocatedMins || 0),
+        );
         runningPoolEstimate += overtimeMins * ratePerMin;
       }
     }
@@ -612,7 +699,7 @@ const computeSessionTotals = (session) => {
   const upiUri = buildUpiUri(
     session.cafe,
     grandTotal,
-    formatBillComment(session, receiptNumber)
+    formatBillComment(session, receiptNumber),
   );
 
   return {
@@ -649,10 +736,14 @@ const getSessionDetails = async (sessionId) => {
           autoPrintOnClose: true,
         },
       },
-      table: { select: { id: true, tableCode: true, type: true, hourlyRate: true } },
-      primaryCustomer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+      table: {
+        select: { id: true, tableCode: true, type: true, hourlyRate: true },
+      },
+      primaryCustomer: {
+        select: { id: true, name: true, phone: true, poolWalletMinutes: true },
+      },
       orders: {
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
         include: {
           orderedByCustomer: { select: { id: true, name: true } },
           items: {
@@ -668,18 +759,20 @@ const getSessionDetails = async (sessionId) => {
               },
               menuVariant: { select: { id: true, name: true } },
               servedByUser: { select: { id: true, name: true } },
-              addons: { include: { cafeAddon: { select: { id: true, name: true } } } },
+              addons: {
+                include: { cafeAddon: { select: { id: true, name: true } } },
+              },
             },
           },
         },
       },
-      poolLogs: { orderBy: { startTime: 'asc' } },
+      poolLogs: { orderBy: { startTime: "asc" } },
       payment: true,
     },
   });
 
   if (!session) {
-    throw new AppError('Session not found', 404, 'SESSION_NOT_FOUND');
+    throw new AppError("Session not found", 404, "SESSION_NOT_FOUND");
   }
 
   const totals = computeSessionTotals(session);
@@ -700,21 +793,37 @@ const getSessionDetails = async (sessionId) => {
  */
 const getWaiterDashboard = async (cafeId) => {
   const sessionOrdersInclude = {
-    where: { status: { not: 'CANCELLED' } },
-    orderBy: { createdAt: 'asc' },
+    where: { status: { not: "CANCELLED" } },
+    orderBy: { createdAt: "asc" },
     include: {
       orderedByCustomer: { select: { id: true, name: true } },
       items: {
         include: {
-          menuItem: { select: { id: true, name: true, dietType: true, requiresKitchen: true } },
+          menuItem: {
+            select: {
+              id: true,
+              name: true,
+              dietType: true,
+              requiresKitchen: true,
+            },
+          },
           menuVariant: { select: { id: true, name: true } },
-          addons: { include: { cafeAddon: { select: { id: true, name: true } } } },
+          addons: {
+            include: { cafeAddon: { select: { id: true, name: true } } },
+          },
         },
       },
     },
   };
 
-  const [cafe, pendingOrders, readyToServeItems, tables, rawTakeawaySessions, menu] = await Promise.all([
+  const [
+    cafe,
+    pendingOrders,
+    readyToServeItems,
+    tables,
+    rawTakeawaySessions,
+    menu,
+  ] = await Promise.all([
     prisma.cafe.findUnique({
       where: { id: cafeId },
       select: {
@@ -729,24 +838,33 @@ const getWaiterDashboard = async (cafeId) => {
     }),
     prisma.order.findMany({
       where: {
-        status: 'PENDING_WAITER',
-        session: { cafeId, status: 'OPEN' },
+        status: "PENDING_WAITER",
+        session: { cafeId, status: "OPEN" },
       },
       include: ORDER_INCLUDE,
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: "asc" },
     }),
     prisma.orderItem.findMany({
       where: {
-        kdsStatus: 'READY',
+        kdsStatus: "READY",
         order: {
-          status: 'ACCEPTED',
-          session: { cafeId, status: 'OPEN' },
+          status: "ACCEPTED",
+          session: { cafeId, status: "OPEN" },
         },
       },
       include: {
-        menuItem: { select: { id: true, name: true, requiresKitchen: true, dietType: true } },
+        menuItem: {
+          select: {
+            id: true,
+            name: true,
+            requiresKitchen: true,
+            dietType: true,
+          },
+        },
         menuVariant: { select: { id: true, name: true } },
-        addons: { include: { cafeAddon: { select: { id: true, name: true } } } },
+        addons: {
+          include: { cafeAddon: { select: { id: true, name: true } } },
+        },
         order: {
           select: {
             id: true,
@@ -761,32 +879,48 @@ const getWaiterDashboard = async (cafeId) => {
           },
         },
       },
-      orderBy: { order: { createdAt: 'asc' } },
+      orderBy: { order: { createdAt: "asc" } },
     }),
     prisma.table.findMany({
       where: { cafeId, isActive: true },
-      orderBy: [{ zone: 'asc' }, { tableCode: 'asc' }],
+      orderBy: [{ zone: "asc" }, { tableCode: "asc" }],
       include: {
-        mergedChildTables: { select: { id: true, tableCode: true, seatingCapacity: true } },
+        mergedChildTables: {
+          select: { id: true, tableCode: true, seatingCapacity: true },
+        },
         sessions: {
-          where: { status: 'OPEN' },
+          where: { status: "OPEN" },
           take: 1,
           include: {
-            primaryCustomer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+            primaryCustomer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+                poolWalletMinutes: true,
+              },
+            },
             orders: sessionOrdersInclude,
-            poolLogs: { orderBy: { startTime: 'asc' } },
+            poolLogs: { orderBy: { startTime: "asc" } },
           },
         },
       },
     }),
     prisma.session.findMany({
-      where: { cafeId, isTakeaway: true, status: 'OPEN' },
+      where: { cafeId, isTakeaway: true, status: "OPEN" },
       include: {
-        primaryCustomer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+        primaryCustomer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            poolWalletMinutes: true,
+          },
+        },
         orders: sessionOrdersInclude,
-        poolLogs: { orderBy: { startTime: 'asc' } },
+        poolLogs: { orderBy: { startTime: "asc" } },
       },
-      orderBy: { openedAt: 'desc' },
+      orderBy: { openedAt: "desc" },
     }),
     getActiveCafeMenu(cafeId),
   ]);
@@ -802,7 +936,9 @@ const getWaiterDashboard = async (cafeId) => {
     };
   };
 
-  const takeawaySessions = rawTakeawaySessions.map((s) => enrichOpenSession(s, null));
+  const takeawaySessions = rawTakeawaySessions.map((s) =>
+    enrichOpenSession(s, null),
+  );
 
   const floorTables = tables.map((t) => {
     const openSession = enrichOpenSession(t.sessions[0] || null, t);
@@ -816,15 +952,22 @@ const getWaiterDashboard = async (cafeId) => {
       mergedIntoTableId: t.mergedIntoTableId,
       mergedChildTables: t.mergedChildTables,
       state: !openSession
-        ? 'FREE'
+        ? "FREE"
         : openSession.poolLogs.some((p) => !p.endTime)
-          ? 'POOL_RUNNING'
-          : 'ACTIVE_SESSION',
+          ? "POOL_RUNNING"
+          : "ACTIVE_SESSION",
       openSession,
     };
   });
 
-  return { cafe, pendingOrders, readyToServeItems, floorTables, takeawaySessions, menu };
+  return {
+    cafe,
+    pendingOrders,
+    readyToServeItems,
+    floorTables,
+    takeawaySessions,
+    menu,
+  };
 };
 
 /**
@@ -840,10 +983,14 @@ const acceptOrder = async (cafeId, orderId, actorUserId) => {
   });
 
   if (!order || order.session.cafeId !== cafeId) {
-    throw new AppError('Order not found in this cafe', 404, 'ORDER_NOT_FOUND');
+    throw new AppError("Order not found in this cafe", 404, "ORDER_NOT_FOUND");
   }
-  if (order.status !== 'PENDING_WAITER') {
-    throw new AppError(`Cannot accept order with status ${order.status}`, 400, 'INVALID_ORDER_STATE');
+  if (order.status !== "PENDING_WAITER") {
+    throw new AppError(
+      `Cannot accept order with status ${order.status}`,
+      400,
+      "INVALID_ORDER_STATE",
+    );
   }
 
   const directServeIds = order.items
@@ -854,13 +1001,13 @@ const acceptOrder = async (cafeId, orderId, actorUserId) => {
     if (directServeIds.length > 0) {
       await tx.orderItem.updateMany({
         where: { id: { in: directServeIds } },
-        data: { kdsStatus: 'READY' },
+        data: { kdsStatus: "READY" },
       });
     }
 
     const updated = await tx.order.update({
       where: { id: orderId },
-      data: { status: 'ACCEPTED' },
+      data: { status: "ACCEPTED" },
       include: ORDER_INCLUDE,
     });
 
@@ -871,13 +1018,14 @@ const acceptOrder = async (cafeId, orderId, actorUserId) => {
       orderId,
       actorUserId,
     });
+    await enqueueOrderSyncEvent(tx, cafeId, updated.id);
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'ORDER_ACCEPTED',
-        entityType: 'Order',
+        action: "ORDER_ACCEPTED",
+        entityType: "Order",
         entityId: orderId,
         metadata: {
           sessionId: order.sessionId,
@@ -885,10 +1033,10 @@ const acceptOrder = async (cafeId, orderId, actorUserId) => {
           kitchenItemCount: order.items.length - directServeIds.length,
         },
       },
-      tx
+      tx,
     );
 
-    Object.defineProperty(updated, '_inventoryEffects', {
+    Object.defineProperty(updated, "_inventoryEffects", {
       value: inventoryEffects,
       enumerable: false,
     });
@@ -900,41 +1048,51 @@ const acceptOrder = async (cafeId, orderId, actorUserId) => {
 /**
  * 3C. Waiter Reject Pending Order.
  */
-const rejectOrder = async (cafeId, orderId, actorUserId, cancelReason = 'Rejected by waiter') => {
+const rejectOrder = async (
+  cafeId,
+  orderId,
+  actorUserId,
+  cancelReason = "Rejected by waiter",
+) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { session: true },
   });
 
   if (!order || order.session.cafeId !== cafeId) {
-    throw new AppError('Order not found in this cafe', 404, 'ORDER_NOT_FOUND');
+    throw new AppError("Order not found in this cafe", 404, "ORDER_NOT_FOUND");
   }
-  if (order.status !== 'PENDING_WAITER') {
-    throw new AppError(`Cannot reject order with status ${order.status}`, 400, 'INVALID_ORDER_STATE');
+  if (order.status !== "PENDING_WAITER") {
+    throw new AppError(
+      `Cannot reject order with status ${order.status}`,
+      400,
+      "INVALID_ORDER_STATE",
+    );
   }
 
   return prisma.$transaction(async (tx) => {
     await tx.orderItem.updateMany({
       where: { orderId },
-      data: { kdsStatus: 'CANCELLED' },
+      data: { kdsStatus: "CANCELLED" },
     });
 
     const updated = await tx.order.update({
       where: { id: orderId },
-      data: { status: 'CANCELLED', cancelReason },
+      data: { status: "CANCELLED", cancelReason },
       include: ORDER_INCLUDE,
     });
+    await enqueueOrderSyncEvent(tx, cafeId, updated.id);
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'ORDER_REJECTED',
-        entityType: 'Order',
+        action: "ORDER_REJECTED",
+        entityType: "Order",
         entityId: orderId,
         metadata: { cancelReason },
       },
-      tx
+      tx,
     );
 
     return updated;
@@ -954,16 +1112,24 @@ const markItemServed = async (cafeId, orderItemId, actorUserId) => {
   });
 
   if (!item || item.order.session.cafeId !== cafeId) {
-    throw new AppError('Order item not found in this cafe', 404, 'ORDER_ITEM_NOT_FOUND');
+    throw new AppError(
+      "Order item not found in this cafe",
+      404,
+      "ORDER_ITEM_NOT_FOUND",
+    );
   }
-  if (item.order.status !== 'ACCEPTED') {
-    throw new AppError('Order must be accepted before serving items', 400, 'ORDER_NOT_ACCEPTED');
+  if (item.order.status !== "ACCEPTED") {
+    throw new AppError(
+      "Order must be accepted before serving items",
+      400,
+      "ORDER_NOT_ACCEPTED",
+    );
   }
-  if (item.kdsStatus === 'CANCELLED') {
-    throw new AppError('Cannot serve a cancelled item', 400, 'ITEM_CANCELLED');
+  if (item.kdsStatus === "CANCELLED") {
+    throw new AppError("Cannot serve a cancelled item", 400, "ITEM_CANCELLED");
   }
-  if (item.kdsStatus === 'SERVED') {
-    throw new AppError('Item is already marked SERVED', 400, 'ALREADY_SERVED');
+  if (item.kdsStatus === "SERVED") {
+    throw new AppError("Item is already marked SERVED", 400, "ALREADY_SERVED");
   }
 
   return prisma.$transaction(async (tx) => {
@@ -971,24 +1137,32 @@ const markItemServed = async (cafeId, orderItemId, actorUserId) => {
     const updated = await tx.orderItem.update({
       where: { id: orderItemId },
       data: {
-        kdsStatus: 'SERVED',
+        kdsStatus: "SERVED",
         servedByUserId: actorUserId,
         servedAt,
       },
       include: {
-        menuItem: { select: { id: true, name: true, dietType: true, requiresKitchen: true } },
+        menuItem: {
+          select: {
+            id: true,
+            name: true,
+            dietType: true,
+            requiresKitchen: true,
+          },
+        },
         menuVariant: { select: { id: true, name: true } },
         servedByUser: { select: { id: true, name: true, role: true } },
         order: { select: { id: true, sessionId: true } },
       },
     });
+    await enqueueOrderSyncEvent(tx, cafeId, updated.order.id);
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'ITEM_SERVED',
-        entityType: 'OrderItem',
+        action: "ITEM_SERVED",
+        entityType: "OrderItem",
         entityId: orderItemId,
         metadata: {
           orderId: item.orderId,
@@ -998,7 +1172,7 @@ const markItemServed = async (cafeId, orderItemId, actorUserId) => {
           servedAt: servedAt.toISOString(),
         },
       },
-      tx
+      tx,
     );
 
     return updated;
@@ -1008,41 +1182,47 @@ const markItemServed = async (cafeId, orderItemId, actorUserId) => {
 /**
  * 4A. PIN-Protected Full Order Cancellation.
  */
-const cancelOrderWithPin = async (cafeId, orderId, actorUserId, cancelReason) => {
+const cancelOrderWithPin = async (
+  cafeId,
+  orderId,
+  actorUserId,
+  cancelReason,
+) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { session: true },
   });
 
   if (!order || order.session.cafeId !== cafeId) {
-    throw new AppError('Order not found in this cafe', 404, 'ORDER_NOT_FOUND');
+    throw new AppError("Order not found in this cafe", 404, "ORDER_NOT_FOUND");
   }
-  if (order.status === 'CANCELLED') {
-    throw new AppError('Order is already cancelled', 400, 'ALREADY_CANCELLED');
+  if (order.status === "CANCELLED") {
+    throw new AppError("Order is already cancelled", 400, "ALREADY_CANCELLED");
   }
 
   return prisma.$transaction(async (tx) => {
     await tx.orderItem.updateMany({
       where: { orderId },
-      data: { kdsStatus: 'CANCELLED' },
+      data: { kdsStatus: "CANCELLED" },
     });
 
     const updated = await tx.order.update({
       where: { id: orderId },
-      data: { status: 'CANCELLED', cancelReason: cancelReason.trim() },
+      data: { status: "CANCELLED", cancelReason: cancelReason.trim() },
       include: ORDER_INCLUDE,
     });
+    await enqueueOrderSyncEvent(tx, cafeId, updated.id);
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'ORDER_CANCELLED',
-        entityType: 'Order',
+        action: "ORDER_CANCELLED",
+        entityType: "Order",
         entityId: orderId,
         metadata: { cancelReason: cancelReason.trim() },
       },
-      tx
+      tx,
     );
 
     return updated;
@@ -1052,7 +1232,12 @@ const cancelOrderWithPin = async (cafeId, orderId, actorUserId, cancelReason) =>
 /**
  * 4B. PIN-Protected Single Order Item Cancellation.
  */
-const cancelOrderItemWithPin = async (cafeId, orderItemId, actorUserId, cancelReason) => {
+const cancelOrderItemWithPin = async (
+  cafeId,
+  orderItemId,
+  actorUserId,
+  cancelReason,
+) => {
   const item = await prisma.orderItem.findUnique({
     where: { id: orderItemId },
     include: {
@@ -1061,17 +1246,25 @@ const cancelOrderItemWithPin = async (cafeId, orderItemId, actorUserId, cancelRe
   });
 
   if (!item || item.order.session.cafeId !== cafeId) {
-    throw new AppError('Order item not found in this cafe', 404, 'ORDER_ITEM_NOT_FOUND');
+    throw new AppError(
+      "Order item not found in this cafe",
+      404,
+      "ORDER_ITEM_NOT_FOUND",
+    );
   }
-  if (item.kdsStatus === 'CANCELLED') {
-    throw new AppError('Order item is already cancelled', 400, 'ALREADY_CANCELLED');
+  if (item.kdsStatus === "CANCELLED") {
+    throw new AppError(
+      "Order item is already cancelled",
+      400,
+      "ALREADY_CANCELLED",
+    );
   }
 
   return prisma.$transaction(async (tx) => {
     const updatedItem = await tx.orderItem.update({
       where: { id: orderItemId },
       data: {
-        kdsStatus: 'CANCELLED',
+        kdsStatus: "CANCELLED",
         notes: item.notes
           ? `${item.notes} [CANCELLED: ${cancelReason.trim()}]`
           : `[CANCELLED: ${cancelReason.trim()}]`,
@@ -1079,31 +1272,34 @@ const cancelOrderItemWithPin = async (cafeId, orderItemId, actorUserId, cancelRe
       include: {
         menuItem: { select: { id: true, name: true, dietType: true } },
         menuVariant: { select: { id: true, name: true } },
-        addons: { include: { cafeAddon: { select: { id: true, name: true } } } },
+        addons: {
+          include: { cafeAddon: { select: { id: true, name: true } } },
+        },
       },
     });
 
     const remainingActive = await tx.orderItem.count({
-      where: { orderId: item.orderId, kdsStatus: { not: 'CANCELLED' } },
+      where: { orderId: item.orderId, kdsStatus: { not: "CANCELLED" } },
     });
 
     if (remainingActive === 0) {
       await tx.order.update({
         where: { id: item.orderId },
-        data: { status: 'CANCELLED', cancelReason: cancelReason.trim() },
+        data: { status: "CANCELLED", cancelReason: cancelReason.trim() },
       });
     }
+    await enqueueOrderSyncEvent(tx, cafeId, item.orderId);
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'ORDER_ITEM_CANCELLED',
-        entityType: 'OrderItem',
+        action: "ORDER_ITEM_CANCELLED",
+        entityType: "OrderItem",
         entityId: orderItemId,
         metadata: { orderId: item.orderId, cancelReason: cancelReason.trim() },
       },
-      tx
+      tx,
     );
 
     return {
@@ -1118,46 +1314,64 @@ const cancelOrderItemWithPin = async (cafeId, orderItemId, actorUserId, cancelRe
 /**
  * 5A. Merge Tables: Links sourceTableIds into primaryTableId and consolidates active sessions/orders.
  */
-const mergeTables = async ({ cafeId, primaryTableId, sourceTableIds, actorUserId }) => {
-  const uniqueSources = [...new Set(sourceTableIds)].filter((id) => id !== primaryTableId);
+const mergeTables = async ({
+  cafeId,
+  primaryTableId,
+  sourceTableIds,
+  actorUserId,
+}) => {
+  const uniqueSources = [...new Set(sourceTableIds)].filter(
+    (id) => id !== primaryTableId,
+  );
   if (uniqueSources.length === 0) {
-    throw new AppError('At least one distinct source table is required', 400, 'INVALID_MERGE');
+    throw new AppError(
+      "At least one distinct source table is required",
+      400,
+      "INVALID_MERGE",
+    );
   }
 
   const allIds = [primaryTableId, ...uniqueSources];
   const tables = await prisma.table.findMany({
     where: { id: { in: allIds }, cafeId, isActive: true },
     include: {
-      sessions: { where: { status: 'OPEN' } },
+      sessions: { where: { status: "OPEN" } },
     },
   });
 
   if (tables.length !== allIds.length) {
-    throw new AppError('One or more tables were not found in this cafe', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "One or more tables were not found in this cafe",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
 
   const primaryTable = tables.find((t) => t.id === primaryTableId);
   if (primaryTable.mergedIntoTableId) {
     throw new AppError(
-      'Primary table is already merged into another table',
+      "Primary table is already merged into another table",
       400,
-      'TABLE_ALREADY_MERGED'
+      "TABLE_ALREADY_MERGED",
     );
   }
 
   const sourceTables = tables.filter((t) => uniqueSources.includes(t.id));
   if (sourceTables.some((t) => t.mergedIntoTableId)) {
     throw new AppError(
-      'One or more source tables are already merged',
+      "One or more source tables are already merged",
       400,
-      'TABLE_ALREADY_MERGED'
+      "TABLE_ALREADY_MERGED",
     );
   }
-  if (primaryTable.type !== 'POOL' && sourceTables.some((t) => t.type === 'POOL')) {
+  if (
+    primaryTable.type !== "POOL" &&
+    sourceTables.some((t) => t.type === "POOL")
+  ) {
     throw new AppError(
-      'A Pool table cannot be merged into a regular dining table',
+      "A Pool table cannot be merged into a regular dining table",
       400,
-      'POOL_TO_REGULAR_NOT_ALLOWED'
+      "POOL_TO_REGULAR_NOT_ALLOWED",
     );
   }
 
@@ -1171,7 +1385,7 @@ const mergeTables = async ({ cafeId, primaryTableId, sourceTableIds, actorUserId
           cafeId,
           tableId: primaryTable.id,
           primaryCustomerId: sourceOpenSessions[0].primaryCustomerId,
-          status: 'OPEN',
+          status: "OPEN",
         },
       });
     }
@@ -1183,8 +1397,17 @@ const mergeTables = async ({ cafeId, primaryTableId, sourceTableIds, actorUserId
       });
       await tx.session.update({
         where: { id: srcSession.id },
-        data: { status: 'CLOSED', closedAt: new Date() },
+        data: { status: "CLOSED", closedAt: new Date() },
       });
+    }
+    if (targetSession) {
+      const movedOrders = await tx.order.findMany({
+        where: { sessionId: targetSession.id },
+        select: { id: true },
+      });
+      for (const movedOrder of movedOrders) {
+        await enqueueOrderSyncEvent(tx, cafeId, movedOrder.id);
+      }
     }
 
     await tx.table.updateMany({
@@ -1196,8 +1419,8 @@ const mergeTables = async ({ cafeId, primaryTableId, sourceTableIds, actorUserId
       {
         cafeId,
         actorUserId,
-        action: 'TABLES_MERGED',
-        entityType: 'Table',
+        action: "TABLES_MERGED",
+        entityType: "Table",
         entityId: primaryTable.id,
         metadata: {
           primaryTableCode: primaryTable.tableCode,
@@ -1205,7 +1428,7 @@ const mergeTables = async ({ cafeId, primaryTableId, sourceTableIds, actorUserId
           consolidatedSessionId: targetSession?.id || null,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -1229,7 +1452,7 @@ const splitTable = async ({
   const [primaryTable, targetTable] = await Promise.all([
     prisma.table.findFirst({
       where: { id: primaryTableId, cafeId },
-      include: { sessions: { where: { status: 'OPEN' }, take: 1 } },
+      include: { sessions: { where: { status: "OPEN" }, take: 1 } },
     }),
     prisma.table.findFirst({
       where: { id: targetTableId, cafeId },
@@ -1237,13 +1460,17 @@ const splitTable = async ({
   ]);
 
   if (!primaryTable || !targetTable) {
-    throw new AppError('Primary or target table not found', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "Primary or target table not found",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
   if (targetTable.mergedIntoTableId !== primaryTable.id) {
     throw new AppError(
-      'Target table is not currently merged into the primary table',
+      "Target table is not currently merged into the primary table",
       400,
-      'NOT_MERGED'
+      "NOT_MERGED",
     );
   }
 
@@ -1271,7 +1498,7 @@ const splitTable = async ({
             cafeId,
             tableId: targetTable.id,
             primaryCustomerId: primarySession.primaryCustomerId,
-            status: 'OPEN',
+            status: "OPEN",
           },
         });
 
@@ -1279,7 +1506,7 @@ const splitTable = async ({
           data: {
             sessionId: newSplitSession.id,
             orderedByCustomerId: primarySession.primaryCustomerId,
-            status: 'ACCEPTED',
+            status: "ACCEPTED",
           },
         });
 
@@ -1289,13 +1516,21 @@ const splitTable = async ({
         });
 
         // Clean up any source orders left completely empty after moving items out
-        const touchedOrderIds = [...new Set(movableItems.map((i) => i.orderId))];
+        const touchedOrderIds = [
+          ...new Set(movableItems.map((i) => i.orderId)),
+        ];
         for (const oid of touchedOrderIds) {
-          const remaining = await tx.orderItem.count({ where: { orderId: oid } });
+          const remaining = await tx.orderItem.count({
+            where: { orderId: oid },
+          });
           if (remaining === 0) {
             await tx.order.delete({ where: { id: oid } });
+            await enqueueOrderSyncEvent(tx, cafeId, oid, "DELETE");
+          } else {
+            await enqueueOrderSyncEvent(tx, cafeId, oid);
           }
         }
+        await enqueueOrderSyncEvent(tx, cafeId, splitOrder.id);
       }
     }
 
@@ -1303,8 +1538,8 @@ const splitTable = async ({
       {
         cafeId,
         actorUserId,
-        action: 'TABLES_SPLIT',
-        entityType: 'Table',
+        action: "TABLES_SPLIT",
+        entityType: "Table",
         entityId: targetTable.id,
         metadata: {
           primaryTableCode: primaryTable.tableCode,
@@ -1313,7 +1548,7 @@ const splitTable = async ({
           newSessionId: newSplitSession?.id || null,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -1351,7 +1586,7 @@ const createTakeawayOrder = async ({
       isTakeaway: true,
       takeawayCode,
       primaryCustomerId: customer.id,
-      status: 'OPEN',
+      status: "OPEN",
     },
   });
 
@@ -1366,8 +1601,8 @@ const createTakeawayOrder = async ({
   await recordAudit({
     cafeId,
     actorUserId: actorUser.id,
-    action: 'TAKEAWAY_ORDER_CREATED',
-    entityType: 'Session',
+    action: "TAKEAWAY_ORDER_CREATED",
+    entityType: "Session",
     entityId: session.id,
     metadata: { takeawayCode, orderId: order.id, customerPhone: cleanPhone },
   });
@@ -1383,8 +1618,8 @@ const editOrderItems = async ({
   orderId,
   addItems = [],
   updateItems = [],
-  pin = '',
-  reason = '',
+  pin = "",
+  reason = "",
   actorUserId,
 }) => {
   const order = await prisma.order.findUnique({
@@ -1400,10 +1635,14 @@ const editOrderItems = async ({
   });
 
   if (!order || order.session.cafeId !== cafeId) {
-    throw new AppError('Order not found in this cafe', 404, 'ORDER_NOT_FOUND');
+    throw new AppError("Order not found in this cafe", 404, "ORDER_NOT_FOUND");
   }
-  if (order.session.status !== 'OPEN' || order.status === 'CANCELLED') {
-    throw new AppError('Cannot edit a closed or cancelled order', 400, 'ORDER_NOT_EDITABLE');
+  if (order.session.status !== "OPEN" || order.status === "CANCELLED") {
+    throw new AppError(
+      "Cannot edit a closed or cancelled order",
+      400,
+      "ORDER_NOT_EDITABLE",
+    );
   }
 
   // Validate quantity reductions on ACCEPTED orders require valid 4-digit PIN + reason
@@ -1413,7 +1652,7 @@ const editOrderItems = async ({
     const prevItem = order.items.find((i) => i.id === upd.orderItemId);
     if (!prevItem) continue;
     const nextQty = Number(upd.quantity);
-    if (order.status === 'ACCEPTED' && nextQty < Number(prevItem.quantity)) {
+    if (order.status === "ACCEPTED" && nextQty < Number(prevItem.quantity)) {
       reductionTargets.push({
         existingItem: prevItem,
         previousQty: Number(prevItem.quantity),
@@ -1424,19 +1663,22 @@ const editOrderItems = async ({
   }
 
   if (reductionTargets.length > 0) {
-    const cleanPin = pin ? String(pin).trim() : '';
-    if (!/^\d{4}$/.test(cleanPin) || cleanPin !== order.session.cafe.staffCancelPin) {
+    const cleanPin = pin ? String(pin).trim() : "";
+    if (
+      !/^\d{4}$/.test(cleanPin) ||
+      cleanPin !== order.session.cafe.staffCancelPin
+    ) {
       throw new AppError(
-        'Valid 4-digit staff cancellation PIN is required to reduce item quantity on an accepted order',
+        "Valid 4-digit staff cancellation PIN is required to reduce item quantity on an accepted order",
         403,
-        'PIN_REQUIRED_FOR_REDUCTION'
+        "PIN_REQUIRED_FOR_REDUCTION",
       );
     }
     if (!reason || !String(reason).trim()) {
       throw new AppError(
-        'A reason is required when reducing item quantity on an accepted order',
+        "A reason is required when reducing item quantity on an accepted order",
         400,
-        'REASON_REQUIRED'
+        "REASON_REQUIRED",
       );
     }
   }
@@ -1446,7 +1688,7 @@ const editOrderItems = async ({
       ? await prepareOrderItems({
           cafeId,
           items: addItems,
-          autoAccept: order.status === 'ACCEPTED',
+          autoAccept: order.status === "ACCEPTED",
         })
       : [];
 
@@ -1461,14 +1703,18 @@ const editOrderItems = async ({
 
     for (const upd of updateItems) {
       const existingItem = order.items.find((i) => i.id === upd.orderItemId);
-      if (!existingItem || existingItem.kdsStatus === 'CANCELLED') {
-        throw new AppError(`Order item not editable: ${upd.orderItemId}`, 400, 'ITEM_NOT_EDITABLE');
+      if (!existingItem || existingItem.kdsStatus === "CANCELLED") {
+        throw new AppError(
+          `Order item not editable: ${upd.orderItemId}`,
+          400,
+          "ITEM_NOT_EDITABLE",
+        );
       }
       if (upd.quantity !== undefined && Number(upd.quantity) < 1) {
         throw new AppError(
-          'Quantity must be >= 1 (use PIN cancel endpoint to remove an item)',
+          "Quantity must be >= 1 (use PIN cancel endpoint to remove an item)",
           400,
-          'INVALID_QUANTITY'
+          "INVALID_QUANTITY",
         );
       }
 
@@ -1476,7 +1722,9 @@ const editOrderItems = async ({
         where: { id: existingItem.id },
         data: {
           ...(upd.quantity !== undefined && { quantity: Number(upd.quantity) }),
-          ...(upd.notes !== undefined && { notes: upd.notes ? String(upd.notes).trim() : null }),
+          ...(upd.notes !== undefined && {
+            notes: upd.notes ? String(upd.notes).trim() : null,
+          }),
         },
       });
     }
@@ -1486,10 +1734,12 @@ const editOrderItems = async ({
       include: ORDER_INCLUDE,
     });
 
-    const newlyAddedItems = updatedOrder.items.filter((i) => !existingItemIds.has(i.id));
+    const newlyAddedItems = updatedOrder.items.filter(
+      (i) => !existingItemIds.has(i.id),
+    );
 
     let inventoryEffects = null;
-    if (order.status === 'ACCEPTED') {
+    if (order.status === "ACCEPTED") {
       const deductLines = [
         ...preparedNewItems.map((i) => ({
           menuItemId: i.menuItemId,
@@ -1500,7 +1750,9 @@ const editOrderItems = async ({
       for (const upd of updateItems) {
         if (upd.quantity === undefined) continue;
         const prevItem = order.items.find((i) => i.id === upd.orderItemId);
-        const delta = prevItem ? Number(upd.quantity) - Number(prevItem.quantity) : 0;
+        const delta = prevItem
+          ? Number(upd.quantity) - Number(prevItem.quantity)
+          : 0;
         if (delta > 0) {
           deductLines.push({
             menuItemId: prevItem.menuItemId,
@@ -1526,19 +1778,19 @@ const editOrderItems = async ({
             {
               cafeId,
               actorUserId,
-              action: 'ORDER_ITEM_QTY_REDUCED',
-              entityType: 'OrderItem',
+              action: "ORDER_ITEM_QTY_REDUCED",
+              entityType: "OrderItem",
               entityId: red.existingItem.id,
               metadata: {
                 orderId: order.id,
-                itemName: red.existingItem.menuItem?.name || 'Item',
+                itemName: red.existingItem.menuItem?.name || "Item",
                 previousQty: red.previousQty,
                 newQty: red.newQty,
                 deltaReduced: red.deltaReduced,
                 reason: cleanReason,
               },
             },
-            tx
+            tx,
           );
         }
 
@@ -1558,9 +1810,11 @@ const editOrderItems = async ({
         inventoryEffects = {
           lowStockAlerts: inventoryEffects?.lowStockAlerts || [],
           autoDisabledItems: inventoryEffects?.autoDisabledItems || [],
-          menuUpdated: Boolean(inventoryEffects?.menuUpdated || restoreRes.menuUpdated),
+          menuUpdated: Boolean(
+            inventoryEffects?.menuUpdated || restoreRes.menuUpdated,
+          ),
           inventoryUpdated: Boolean(
-            inventoryEffects?.inventoryUpdated || restoreRes.inventoryUpdated
+            inventoryEffects?.inventoryUpdated || restoreRes.inventoryUpdated,
           ),
         };
       }
@@ -1570,15 +1824,15 @@ const editOrderItems = async ({
       {
         cafeId,
         actorUserId,
-        action: 'ORDER_ITEMS_EDITED',
-        entityType: 'Order',
+        action: "ORDER_ITEMS_EDITED",
+        entityType: "Order",
         entityId: order.id,
         metadata: {
           addedCount: preparedNewItems.length,
           updatedCount: updateItems.length,
         },
       },
-      tx
+      tx,
     );
 
     return { order: updatedOrder, newlyAddedItems, inventoryEffects };
@@ -1588,52 +1842,73 @@ const editOrderItems = async ({
 /**
  * 5E. Transfer an OPEN session from one table to an empty, active destination table.
  */
-const transferTableSession = async ({ cafeId, fromTableId, toTableId, actorUserId }) => {
+const transferTableSession = async ({
+  cafeId,
+  fromTableId,
+  toTableId,
+  actorUserId,
+}) => {
   if (fromTableId === toTableId) {
-    throw new AppError('Source and destination tables must differ', 400, 'INVALID_TRANSFER');
+    throw new AppError(
+      "Source and destination tables must differ",
+      400,
+      "INVALID_TRANSFER",
+    );
   }
 
   const [fromTable, toTable] = await Promise.all([
     prisma.table.findFirst({
       where: { id: fromTableId, cafeId },
-      include: { sessions: { where: { status: 'OPEN' }, take: 1 } },
+      include: { sessions: { where: { status: "OPEN" }, take: 1 } },
     }),
     prisma.table.findFirst({
       where: { id: toTableId, cafeId },
-      include: { sessions: { where: { status: 'OPEN' }, take: 1 } },
+      include: { sessions: { where: { status: "OPEN" }, take: 1 } },
     }),
   ]);
 
   if (!fromTable || !toTable) {
-    throw new AppError('Source or destination table not found in this cafe', 404, 'TABLE_NOT_FOUND');
+    throw new AppError(
+      "Source or destination table not found in this cafe",
+      404,
+      "TABLE_NOT_FOUND",
+    );
   }
 
   const openSession = fromTable.sessions[0];
   if (!openSession) {
-    throw new AppError(`Table ${fromTable.tableCode} has no active open session`, 400, 'NO_OPEN_SESSION');
-  }
-  if (fromTable.type === 'POOL' && toTable.type !== 'POOL') {
     throw new AppError(
-      'A Pool table session cannot be transferred to a regular dining table',
+      `Table ${fromTable.tableCode} has no active open session`,
       400,
-      'POOL_TO_REGULAR_NOT_ALLOWED'
+      "NO_OPEN_SESSION",
+    );
+  }
+  if (fromTable.type === "POOL" && toTable.type !== "POOL") {
+    throw new AppError(
+      "A Pool table session cannot be transferred to a regular dining table",
+      400,
+      "POOL_TO_REGULAR_NOT_ALLOWED",
     );
   }
   if (!toTable.isActive) {
-    throw new AppError(`Destination table ${toTable.tableCode} is inactive`, 400, 'TABLE_INACTIVE');
+    throw new AppError(
+      `Destination table ${toTable.tableCode} is inactive`,
+      400,
+      "TABLE_INACTIVE",
+    );
   }
   if (toTable.mergedIntoTableId) {
     throw new AppError(
       `Destination table ${toTable.tableCode} is currently merged into another table`,
       400,
-      'TABLE_ALREADY_MERGED'
+      "TABLE_ALREADY_MERGED",
     );
   }
   if (toTable.sessions.length > 0) {
     throw new AppError(
       `Destination table ${toTable.tableCode} already has an active open session`,
       409,
-      'TARGET_TABLE_OCCUPIED'
+      "TARGET_TABLE_OCCUPIED",
     );
   }
 
@@ -1642,7 +1917,9 @@ const transferTableSession = async ({ cafeId, fromTableId, toTableId, actorUserI
       where: { id: openSession.id },
       data: { tableId: toTable.id },
       include: {
-        table: { select: { id: true, tableCode: true, type: true, zone: true } },
+        table: {
+          select: { id: true, tableCode: true, type: true, zone: true },
+        },
         primaryCustomer: { select: { id: true, name: true, phone: true } },
       },
     });
@@ -1651,8 +1928,8 @@ const transferTableSession = async ({ cafeId, fromTableId, toTableId, actorUserI
       {
         cafeId,
         actorUserId,
-        action: 'TABLE_TRANSFER',
-        entityType: 'Session',
+        action: "TABLE_TRANSFER",
+        entityType: "Session",
         entityId: openSession.id,
         metadata: {
           fromTableId: fromTable.id,
@@ -1661,7 +1938,7 @@ const transferTableSession = async ({ cafeId, fromTableId, toTableId, actorUserI
           toTableCode: toTable.tableCode,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -1678,7 +1955,7 @@ const transferTableSession = async ({ cafeId, fromTableId, toTableId, actorUserI
 const closeSession = async ({
   cafeId,
   sessionId,
-  method = 'CASH',
+  method = "CASH",
   discountType = null,
   discountValue = 0,
   discountReason = null,
@@ -1700,11 +1977,25 @@ const closeSession = async ({
         enableWhatsApp: true,
       },
     },
-    table: { select: { id: true, tableCode: true, type: true, zone: true, hourlyRate: true } },
-    primaryCustomer: {
-      select: { id: true, name: true, phone: true, poolWalletMinutes: true, loyaltyPoints: true },
+    table: {
+      select: {
+        id: true,
+        tableCode: true,
+        type: true,
+        zone: true,
+        hourlyRate: true,
+      },
     },
-    poolLogs: { orderBy: { startTime: 'asc' } },
+    primaryCustomer: {
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        poolWalletMinutes: true,
+        loyaltyPoints: true,
+      },
+    },
+    poolLogs: { orderBy: { startTime: "asc" } },
     orders: {
       include: {
         items: {
@@ -1723,41 +2014,49 @@ const closeSession = async ({
   });
 
   if (!session || session.cafeId !== cafeId) {
-    throw new AppError('Session not found in this cafe', 404, 'SESSION_NOT_FOUND');
+    throw new AppError(
+      "Session not found in this cafe",
+      404,
+      "SESSION_NOT_FOUND",
+    );
   }
-  if (session.status !== 'OPEN') {
-    throw new AppError('Session is already closed', 400, 'SESSION_ALREADY_CLOSED');
+  if (session.status !== "OPEN") {
+    throw new AppError(
+      "Session is already closed",
+      400,
+      "SESSION_ALREADY_CLOSED",
+    );
   }
 
   const blockingItems = [];
   for (const order of session.orders) {
-    if (order.status === 'PENDING_WAITER') {
+    if (order.status === "PENDING_WAITER") {
       if (order.items.length === 0) {
         blockingItems.push({
           orderId: order.id,
           orderItemId: null,
           name: `Order #${order.id.slice(0, 6)}`,
           quantity: 1,
-          status: 'PENDING_WAITER',
+          status: "PENDING_WAITER",
         });
       } else {
         for (const item of order.items) {
           blockingItems.push({
             orderId: order.id,
             orderItemId: item.id,
-            name: item.menuItem?.name || 'Item',
+            name: item.menuItem?.name || "Item",
             quantity: item.quantity,
-            status: 'PENDING_WAITER',
+            status: "PENDING_WAITER",
           });
         }
       }
-    } else if (order.status === 'ACCEPTED') {
+    } else if (order.status === "ACCEPTED") {
       for (const item of order.items) {
-        if (!['SERVED', 'CANCELLED'].includes(item.kdsStatus)) {
+        if (!["SERVED", "CANCELLED"].includes(item.kdsStatus)) {
           blockingItems.push({
             orderId: order.id,
             orderItemId: item.id,
-            name: item.menuItem?.name || 'Item',
+            name: item.menuItem?.name || "Item",
             quantity: item.quantity,
             status: item.kdsStatus,
           });
@@ -1769,22 +2068,22 @@ const closeSession = async ({
   if (blockingItems.length > 0) {
     const summaryList = blockingItems
       .map((b) => `${b.quantity}x ${b.name} (${b.status})`)
-      .join(', ');
+      .join(", ");
     throw new AppError(
       `Cannot close table while unapproved or unserved items remain: ${summaryList}. Mark them SERVED or cancel them with the 4-digit PIN first.`,
       400,
-      'UNSERVED_ITEMS_EXIST',
-      { blockingItems }
+      "UNSERVED_ITEMS_EXIST",
+      { blockingItems },
     );
   }
 
   const activePoolRun = (session.poolLogs || []).find((p) => !p.endTime);
   if (activePoolRun) {
     throw new AppError(
-      `Stop active Pool timer on ${session.table?.tableCode || 'this table'} before closing and settling`,
+      `Stop active Pool timer on ${session.table?.tableCode || "this table"} before closing and settling`,
       400,
-      'ACTIVE_POOL_TIMER_EXISTS',
-      { poolLogId: activePoolRun.id }
+      "ACTIVE_POOL_TIMER_EXISTS",
+      { poolLogId: activePoolRun.id },
     );
   }
 
@@ -1802,9 +2101,13 @@ const closeSession = async ({
     let discountAmount = 0;
     const numDiscountVal = Number(discountValue || 0);
     if (numDiscountVal > 0) {
-      if (discountType === 'PERCENT') {
+      if (discountType === "PERCENT") {
         if (numDiscountVal > 100) {
-          throw new AppError('Percentage discount cannot exceed 100%', 400, 'INVALID_DISCOUNT');
+          throw new AppError(
+            "Percentage discount cannot exceed 100%",
+            400,
+            "INVALID_DISCOUNT",
+          );
         }
         discountAmount = round2((rawGrandTotal * numDiscountVal) / 100);
       } else {
@@ -1815,26 +2118,37 @@ const closeSession = async ({
     const afterDiscount = round2(Math.max(0, rawGrandTotal - discountAmount));
 
     // 2. Loyalty redemption
-    let pointsToRedeem = Math.max(0, Math.floor(Number(redeemLoyaltyPoints || 0)));
+    let pointsToRedeem = Math.max(
+      0,
+      Math.floor(Number(redeemLoyaltyPoints || 0)),
+    );
     let loyaltyDiscountAmount = 0;
     if (pointsToRedeem > 0) {
       if (!session.cafe.enableLoyalty) {
-        throw new AppError('Loyalty module is disabled for this cafe', 403, 'MODULE_DISABLED');
+        throw new AppError(
+          "Loyalty module is disabled for this cafe",
+          403,
+          "MODULE_DISABLED",
+        );
       }
       const availablePts = session.primaryCustomer?.loyaltyPoints || 0;
       if (pointsToRedeem > availablePts) {
         throw new AppError(
           `Insufficient loyalty points (available: ${availablePts})`,
           400,
-          'INSUFFICIENT_LOYALTY_POINTS'
+          "INSUFFICIENT_LOYALTY_POINTS",
         );
       }
       const ptValue = Number(session.cafe.loyaltyPointValueInr || 1);
       const maxRedeemableInr = afterDiscount;
-      loyaltyDiscountAmount = round2(Math.min(pointsToRedeem * ptValue, maxRedeemableInr));
+      loyaltyDiscountAmount = round2(
+        Math.min(pointsToRedeem * ptValue, maxRedeemableInr),
+      );
     }
 
-    const beforeRoundOff = round2(Math.max(0, afterDiscount - loyaltyDiscountAmount));
+    const beforeRoundOff = round2(
+      Math.max(0, afterDiscount - loyaltyDiscountAmount),
+    );
 
     // 3. Auto Round-Off
     let roundOffAmount = 0;
@@ -1852,7 +2166,11 @@ const closeSession = async ({
       loyaltyPointsEarned = Math.floor(grandTotal / 100) * per100;
     }
 
-    if (session.cafe.enableLoyalty && session.primaryCustomerId && (pointsToRedeem > 0 || loyaltyPointsEarned > 0)) {
+    if (
+      session.cafe.enableLoyalty &&
+      session.primaryCustomerId &&
+      (pointsToRedeem > 0 || loyaltyPointsEarned > 0)
+    ) {
       let runningPts = session.primaryCustomer?.loyaltyPoints || 0;
       if (pointsToRedeem > 0) {
         runningPts -= pointsToRedeem;
@@ -1860,7 +2178,7 @@ const closeSession = async ({
           data: {
             customerId: session.primaryCustomerId,
             sessionId: session.id,
-            type: 'REDEEMED',
+            type: "REDEEMED",
             points: -pointsToRedeem,
             balanceAfter: runningPts,
             notes: `Redeemed at checkout (₹${loyaltyDiscountAmount})`,
@@ -1873,7 +2191,7 @@ const closeSession = async ({
           data: {
             customerId: session.primaryCustomerId,
             sessionId: session.id,
-            type: 'EARNED',
+            type: "EARNED",
             points: loyaltyPointsEarned,
             balanceAfter: runningPts,
             notes: `Earned on bill ₹${grandTotal}`,
@@ -1902,13 +2220,21 @@ const closeSession = async ({
         method,
       },
     });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "PAYMENT",
+      entityId: payment.id,
+      payload: payment,
+    });
 
     const closedAt = new Date();
     const closedSession = await tx.session.update({
       where: { id: session.id },
-      data: { status: 'CLOSED', closedAt },
+      data: { status: "CLOSED", closedAt },
       include: {
-        table: { select: { id: true, tableCode: true, type: true, zone: true } },
+        table: {
+          select: { id: true, tableCode: true, type: true, zone: true },
+        },
         primaryCustomer: { select: { id: true, name: true, phone: true } },
         payment: true,
       },
@@ -1933,8 +2259,8 @@ const closeSession = async ({
       {
         cafeId,
         actorUserId,
-        action: 'SESSION_CLOSED',
-        entityType: 'Session',
+        action: "SESSION_CLOSED",
+        entityType: "Session",
         entityId: session.id,
         metadata: {
           tableId: session.tableId || null,
@@ -1948,7 +2274,7 @@ const closeSession = async ({
           unmergedTableIds,
         },
       },
-      tx
+      tx,
     );
 
     return {
@@ -1992,45 +2318,68 @@ const getSessionReceipt = async (cafeId, sessionId) => {
           autoPrintOnClose: true,
         },
       },
-      table: { select: { id: true, tableCode: true, type: true, zone: true, hourlyRate: true } },
-      primaryCustomer: { select: { id: true, name: true, phone: true, poolWalletMinutes: true } },
+      table: {
+        select: {
+          id: true,
+          tableCode: true,
+          type: true,
+          zone: true,
+          hourlyRate: true,
+        },
+      },
+      primaryCustomer: {
+        select: { id: true, name: true, phone: true, poolWalletMinutes: true },
+      },
       orders: {
-        where: { status: { not: 'CANCELLED' } },
-        orderBy: { createdAt: 'asc' },
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "asc" },
         include: {
           items: {
             include: {
-              menuItem: { select: { id: true, name: true, category: true, dietType: true } },
+              menuItem: {
+                select: {
+                  id: true,
+                  name: true,
+                  category: true,
+                  dietType: true,
+                },
+              },
               menuVariant: { select: { id: true, name: true } },
-              addons: { include: { cafeAddon: { select: { id: true, name: true } } } },
+              addons: {
+                include: { cafeAddon: { select: { id: true, name: true } } },
+              },
             },
           },
         },
       },
-      poolLogs: { orderBy: { startTime: 'asc' } },
+      poolLogs: { orderBy: { startTime: "asc" } },
       payment: true,
     },
   });
 
   if (!session || session.cafeId !== cafeId) {
-    throw new AppError('Session not found in this cafe', 404, 'SESSION_NOT_FOUND');
+    throw new AppError(
+      "Session not found in this cafe",
+      404,
+      "SESSION_NOT_FOUND",
+    );
   }
 
   const computed = computeSessionTotals(session);
   const items = [];
   for (const ord of session.orders || []) {
     for (const item of ord.items || []) {
-      if (item.kdsStatus === 'CANCELLED') continue;
+      if (item.kdsStatus === "CANCELLED") continue;
       const addons = (item.addons || []).map((a) => ({
         id: a.cafeAddonId,
-        name: a.cafeAddon?.name || 'Add-on',
+        name: a.cafeAddon?.name || "Add-on",
         price: Number(a.unitPrice || 0),
       }));
       const addonsSum = addons.reduce((s, a) => s + a.price, 0);
       const unitWithAddons = Number(item.unitPrice || 0) + addonsSum;
       items.push({
         id: item.id,
-        name: item.menuItem?.name || 'Item',
+        name: item.menuItem?.name || "Item",
         variantName: item.menuVariant?.name || null,
         addons,
         quantity: item.quantity,
@@ -2042,7 +2391,9 @@ const getSessionReceipt = async (cafeId, sessionId) => {
   }
 
   const payment = session.payment;
-  const foodSubtotal = payment ? Number(payment.foodTotal) : computed.foodSubtotal;
+  const foodSubtotal = payment
+    ? Number(payment.foodTotal)
+    : computed.foodSubtotal;
   const poolTotal = payment ? Number(payment.poolTotal) : computed.poolTotal;
   const taxAmount = payment ? Number(payment.taxAmount) : computed.taxAmount;
   const cgstAmount = round2(taxAmount / 2);
@@ -2052,14 +2403,16 @@ const getSessionReceipt = async (cafeId, sessionId) => {
   const upiUri = buildUpiUri(
     session.cafe,
     grandTotal,
-    formatBillComment(session, receiptNumber)
+    formatBillComment(session, receiptNumber),
   );
-  const upiQrDataUrl = upiUri ? await QRCode.toDataURL(upiUri, { width: 220, margin: 2 }) : null;
+  const upiQrDataUrl = upiUri
+    ? await QRCode.toDataURL(upiUri, { width: 220, margin: 2 })
+    : null;
 
   return {
     sessionId: session.id,
     receiptNumber,
-    isClosed: session.status === 'CLOSED',
+    isClosed: session.status === "CLOSED",
     printedAt: new Date().toISOString(),
     openedAt: session.openedAt,
     closedAt: session.closedAt,
@@ -2091,7 +2444,7 @@ const unlockTableGeofence = async ({ cafeId, tableId, actorUserId }) => {
     where: { id: tableId, cafeId, isActive: true },
   });
   if (!existing) {
-    throw new AppError('Table not found in this cafe', 404, 'TABLE_NOT_FOUND');
+    throw new AppError("Table not found in this cafe", 404, "TABLE_NOT_FOUND");
   }
 
   const bypassUntil = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -2105,12 +2458,15 @@ const unlockTableGeofence = async ({ cafeId, tableId, actorUserId }) => {
       {
         cafeId,
         actorUserId,
-        action: 'TABLE_GEOFENCE_UNLOCKED',
-        entityType: 'Table',
+        action: "TABLE_GEOFENCE_UNLOCKED",
+        entityType: "Table",
         entityId: existing.id,
-        metadata: { tableCode: existing.tableCode, bypassUntil: bypassUntil.toISOString() },
+        metadata: {
+          tableCode: existing.tableCode,
+          bypassUntil: bypassUntil.toISOString(),
+        },
       },
-      tx
+      tx,
     );
 
     return updated;
@@ -2127,13 +2483,25 @@ const refundSessionPayment = async ({
 }) => {
   const numAmount = Number(amount);
   if (!Number.isFinite(numAmount) || numAmount <= 0) {
-    throw new AppError('Refund amount must be greater than 0', 400, 'INVALID_REFUND_AMOUNT');
+    throw new AppError(
+      "Refund amount must be greater than 0",
+      400,
+      "INVALID_REFUND_AMOUNT",
+    );
   }
   if (!reason || !String(reason).trim()) {
-    throw new AppError('Refund reason is required', 400, 'REFUND_REASON_REQUIRED');
+    throw new AppError(
+      "Refund reason is required",
+      400,
+      "REFUND_REASON_REQUIRED",
+    );
   }
   if (!pin || !/^\d{4}$/.test(String(pin))) {
-    throw new AppError('Valid 4-digit staff PIN is required for refunds', 403, 'PIN_REQUIRED');
+    throw new AppError(
+      "Valid 4-digit staff PIN is required for refunds",
+      403,
+      "PIN_REQUIRED",
+    );
   }
 
   return prisma.$transaction(async (tx) => {
@@ -2146,13 +2514,21 @@ const refundSessionPayment = async ({
     });
 
     if (!session || session.cafeId !== cafeId) {
-      throw new AppError('Session not found in this cafe', 404, 'SESSION_NOT_FOUND');
+      throw new AppError(
+        "Session not found in this cafe",
+        404,
+        "SESSION_NOT_FOUND",
+      );
     }
     if (!session.payment) {
-      throw new AppError('No payment found for this session', 400, 'PAYMENT_NOT_FOUND');
+      throw new AppError(
+        "No payment found for this session",
+        400,
+        "PAYMENT_NOT_FOUND",
+      );
     }
     if (String(session.cafe.staffCancelPin) !== String(pin)) {
-      throw new AppError('Invalid 4-digit staff PIN', 403, 'INVALID_STAFF_PIN');
+      throw new AppError("Invalid 4-digit staff PIN", 403, "INVALID_STAFF_PIN");
     }
 
     const grandTotal = Number(session.payment.grandTotal);
@@ -2161,7 +2537,7 @@ const refundSessionPayment = async ({
       throw new AppError(
         `Refund exceeds remaining paid amount (₹${round2(grandTotal - alreadyRefunded)})`,
         400,
-        'REFUND_EXCEEDS_PAYMENT'
+        "REFUND_EXCEEDS_PAYMENT",
       );
     }
 
@@ -2173,13 +2549,24 @@ const refundSessionPayment = async ({
         refundedAt: new Date(),
       },
     });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "REFUND",
+      entityId: updatedPayment.id,
+      payload: {
+        paymentId: updatedPayment.id,
+        refundedAmount: updatedPayment.refundedAmount,
+        refundReason: updatedPayment.refundReason,
+        refundedAt: updatedPayment.refundedAt,
+      },
+    });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'PAYMENT_REFUNDED',
-        entityType: 'Payment',
+        action: "PAYMENT_REFUNDED",
+        entityType: "Payment",
         entityId: session.payment.id,
         metadata: {
           sessionId,
@@ -2188,7 +2575,7 @@ const refundSessionPayment = async ({
           totalRefunded: Number(updatedPayment.refundedAmount),
         },
       },
-      tx
+      tx,
     );
 
     return updatedPayment;
@@ -2207,24 +2594,34 @@ const getWhatsAppReceiptLink = async ({ cafeId, sessionId }) => {
   });
 
   if (!session || session.cafeId !== cafeId) {
-    throw new AppError('Session not found in this cafe', 404, 'SESSION_NOT_FOUND');
+    throw new AppError(
+      "Session not found in this cafe",
+      404,
+      "SESSION_NOT_FOUND",
+    );
   }
   if (!session.cafe.enableWhatsApp) {
-    throw new AppError('WhatsApp receipt sharing is disabled for this cafe', 403, 'MODULE_DISABLED');
+    throw new AppError(
+      "WhatsApp receipt sharing is disabled for this cafe",
+      403,
+      "MODULE_DISABLED",
+    );
   }
 
-  const phone = String(session.primaryCustomer?.phone || '').replace(/\D/g, '');
+  const phone = String(session.primaryCustomer?.phone || "").replace(/\D/g, "");
   const waPhone = phone.length === 10 ? `91${phone}` : phone;
   const billNo = `INV-${session.id.slice(0, 8).toUpperCase()}`;
-  const total = session.payment ? Number(session.payment.grandTotal).toFixed(2) : '0.00';
+  const total = session.payment
+    ? Number(session.payment.grandTotal).toFixed(2)
+    : "0.00";
   const label = session.isTakeaway
-    ? `Takeaway ${session.takeawayCode || ''}`.trim()
-    : `Table ${session.table?.tableCode || ''}`.trim();
+    ? `Takeaway ${session.takeawayCode || ""}`.trim()
+    : `Table ${session.table?.tableCode || ""}`.trim();
 
   const text = [
     `*${session.cafe.name}*`,
     `Bill No: ${billNo} (${label})`,
-    `Guest: ${session.primaryCustomer?.name || 'Guest'}`,
+    `Guest: ${session.primaryCustomer?.name || "Guest"}`,
     `Total Paid: ₹${total}`,
     session.payment?.loyaltyPointsEarned
       ? `Loyalty Points Earned: +${session.payment.loyaltyPointsEarned} pts`
@@ -2232,7 +2629,7 @@ const getWhatsAppReceiptLink = async ({ cafeId, sessionId }) => {
     `Thank you for visiting!`,
   ]
     .filter(Boolean)
-    .join('\n');
+    .join("\n");
 
   const whatsappUrl = waPhone
     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`

@@ -1,10 +1,17 @@
-const prisma = require('../../config/db');
-const AppError = require('../../common/errors/AppError');
-const { recordAudit } = require('../../common/services/audit.service');
+const prisma = require("../../config/db");
+const AppError = require("../../common/errors/AppError");
+const { recordAudit } = require("../../common/services/audit.service");
+const { enqueueSyncEvent } = require("../../sync/outbox");
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
-const listExpenses = async ({ cafeId, category = null, paymentMethod = null, from = null, to = null }) => {
+const listExpenses = async ({
+  cafeId,
+  category = null,
+  paymentMethod = null,
+  from = null,
+  to = null,
+}) => {
   const where = {
     cafeId,
     ...(category ? { category } : {}),
@@ -24,7 +31,7 @@ const listExpenses = async ({ cafeId, category = null, paymentMethod = null, fro
     include: {
       createdByUser: { select: { id: true, name: true, role: true } },
     },
-    orderBy: [{ billDate: 'desc' }, { createdAt: 'desc' }],
+    orderBy: [{ billDate: "desc" }, { createdAt: "desc" }],
     take: 200,
   });
 
@@ -35,7 +42,9 @@ const listExpenses = async ({ cafeId, category = null, paymentMethod = null, fro
     const amt = round2(exp.amount);
     totalSpend += amt;
     if (exp.deductFromCashShift) cashDrawerSpend += amt;
-    categoryTotals[exp.category] = round2((categoryTotals[exp.category] || 0) + amt);
+    categoryTotals[exp.category] = round2(
+      (categoryTotals[exp.category] || 0) + amt,
+    );
   }
 
   return {
@@ -52,9 +61,9 @@ const listExpenses = async ({ cafeId, category = null, paymentMethod = null, fro
 const createExpense = async ({
   cafeId,
   actorUserId,
-  category = 'OTHER',
+  category = "OTHER",
   amount,
-  paymentMethod = 'CASH',
+  paymentMethod = "CASH",
   vendorName = null,
   notes = null,
   billDate = null,
@@ -63,11 +72,11 @@ const createExpense = async ({
   const numericAmount = round2(amount);
   const useCashDrawer = Boolean(deductFromCashShift);
 
-  if (useCashDrawer && paymentMethod !== 'CASH') {
+  if (useCashDrawer && paymentMethod !== "CASH") {
     throw new AppError(
-      'Only CASH expenses can be deducted from an open cash shift drawer',
+      "Only CASH expenses can be deducted from an open cash shift drawer",
       400,
-      'CASH_REQUIRED_FOR_SHIFT_DEDUCTION'
+      "CASH_REQUIRED_FOR_SHIFT_DEDUCTION",
     );
   }
 
@@ -75,14 +84,14 @@ const createExpense = async ({
     let linkedShiftId = null;
     if (useCashDrawer) {
       const openShift = await tx.cashShift.findFirst({
-        where: { cafeId, status: 'OPEN' },
+        where: { cafeId, status: "OPEN" },
         select: { id: true },
       });
       if (!openShift) {
         throw new AppError(
-          'No open cash shift found. Open a cash shift or uncheck Deduct from Active Cash.',
+          "No open cash shift found. Open a cash shift or uncheck Deduct from Active Cash.",
           400,
-          'NO_OPEN_SHIFT'
+          "NO_OPEN_SHIFT",
         );
       }
       linkedShiftId = openShift.id;
@@ -105,13 +114,19 @@ const createExpense = async ({
         createdByUser: { select: { id: true, name: true, role: true } },
       },
     });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "EXPENSE",
+      entityId: created.id,
+      payload: created,
+    });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'CAFE_EXPENSE_RECORDED',
-        entityType: 'CafeExpense',
+        action: "CAFE_EXPENSE_RECORDED",
+        entityType: "CafeExpense",
         entityId: created.id,
         metadata: {
           category: created.category,
@@ -120,7 +135,7 @@ const createExpense = async ({
           deductFromCashShift: useCashDrawer,
         },
       },
-      tx
+      tx,
     );
 
     return created;
@@ -132,22 +147,32 @@ const deleteExpense = async ({ cafeId, actorUserId, expenseId }) => {
     where: { id: expenseId, cafeId },
   });
   if (!existing) {
-    throw new AppError('Expense record not found', 404, 'EXPENSE_NOT_FOUND');
+    throw new AppError("Expense record not found", 404, "EXPENSE_NOT_FOUND");
   }
 
   return prisma.$transaction(async (tx) => {
     await tx.cafeExpense.delete({ where: { id: existing.id } });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "EXPENSE",
+      entityId: existing.id,
+      action: "DELETE",
+      payload: existing,
+    });
 
     await recordAudit(
       {
         cafeId,
         actorUserId,
-        action: 'CAFE_EXPENSE_DELETED',
-        entityType: 'CafeExpense',
+        action: "CAFE_EXPENSE_DELETED",
+        entityType: "CafeExpense",
         entityId: existing.id,
-        metadata: { category: existing.category, amount: Number(existing.amount) },
+        metadata: {
+          category: existing.category,
+          amount: Number(existing.amount),
+        },
       },
-      tx
+      tx,
     );
 
     return { deletedId: existing.id };

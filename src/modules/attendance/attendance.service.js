@@ -1,13 +1,16 @@
-const prisma = require('../../config/db');
-const AppError = require('../../common/errors/AppError');
-const { recordAudit } = require('../../common/services/audit.service');
+const prisma = require("../../config/db");
+const AppError = require("../../common/errors/AppError");
+const { recordAudit } = require("../../common/services/audit.service");
+const { enqueueSyncEvent } = require("../../sync/outbox");
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const LATE_GRACE_MINUTES = 10;
 
-const toIstDate = (date = new Date()) => new Date(new Date(date).getTime() + IST_OFFSET_MS);
+const toIstDate = (date = new Date()) =>
+  new Date(new Date(date).getTime() + IST_OFFSET_MS);
 
-const getIstDayKey = (date = new Date()) => toIstDate(date).toISOString().slice(0, 10);
+const getIstDayKey = (date = new Date()) =>
+  toIstDate(date).toISOString().slice(0, 10);
 
 const getIstMinutesOfDay = (date = new Date()) => {
   const ist = toIstDate(date);
@@ -15,7 +18,7 @@ const getIstMinutesOfDay = (date = new Date()) => {
 };
 
 const parseShiftMinutes = (hhmm) => {
-  if (!hhmm || typeof hhmm !== 'string') return null;
+  if (!hhmm || typeof hhmm !== "string") return null;
   const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
   if (!match) return null;
   const h = Number(match[1]);
@@ -40,16 +43,24 @@ const autoCloseStaleOpenAttendances = async (tx, userId, now = new Date()) => {
     if (getIstDayKey(row.clockInAt) !== todayKey) {
       const totalMinutes = Math.max(
         1,
-        Math.round((now.getTime() - new Date(row.clockInAt).getTime()) / 60000)
+        Math.round((now.getTime() - new Date(row.clockInAt).getTime()) / 60000),
       );
-      await tx.staffAttendance.update({
+      const updated = await tx.staffAttendance.update({
         where: { id: row.id },
         data: {
           clockOutAt: now,
           totalMinutes,
-          status: 'AUTO_CLOSED',
-          notes: row.notes ? `${row.notes} [Auto-closed at next shift]` : 'Auto-closed from previous day',
+          status: "AUTO_CLOSED",
+          notes: row.notes
+            ? `${row.notes} [Auto-closed at next shift]`
+            : "Auto-closed from previous day",
         },
+      });
+      await enqueueSyncEvent(tx, {
+        cafeId: row.cafeId,
+        entityType: "ATTENDANCE",
+        entityId: updated.id,
+        payload: updated,
       });
     }
   }
@@ -62,7 +73,7 @@ const clockInUser = async ({
   lat = null,
   lng = null,
   notes = null,
-  source = 'MANUAL',
+  source = "MANUAL",
 }) => {
   const now = new Date();
   return prisma.$transaction(async (tx) => {
@@ -70,7 +81,7 @@ const clockInUser = async ({
 
     const existingOpen = await tx.staffAttendance.findFirst({
       where: { cafeId, userId, clockOutAt: null },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
     });
 
     if (existingOpen) {
@@ -89,20 +100,28 @@ const clockInUser = async ({
         userId,
         clockInAt: now,
         clockInIp: ip ? String(ip).slice(0, 64) : null,
-        clockInLat: lat !== null && lat !== undefined && lat !== '' ? Number(lat) : null,
-        clockInLng: lng !== null && lng !== undefined && lng !== '' ? Number(lng) : null,
+        clockInLat:
+          lat !== null && lat !== undefined && lat !== "" ? Number(lat) : null,
+        clockInLng:
+          lng !== null && lng !== undefined && lng !== "" ? Number(lng) : null,
         isLate,
-        status: isLate ? 'LATE' : 'PRESENT',
+        status: isLate ? "LATE" : "PRESENT",
         notes: notes ? String(notes).trim() : null,
       },
+    });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "ATTENDANCE",
+      entityId: created.id,
+      payload: created,
     });
 
     await recordAudit(
       {
         cafeId,
         actorUserId: userId,
-        action: 'STAFF_CLOCKED_IN',
-        entityType: 'StaffAttendance',
+        action: "STAFF_CLOCKED_IN",
+        entityType: "StaffAttendance",
         entityId: created.id,
         metadata: {
           source,
@@ -111,7 +130,7 @@ const clockInUser = async ({
           clockInIp: created.clockInIp,
         },
       },
-      tx
+      tx,
     );
 
     return { attendance: created, alreadyClockedIn: false };
@@ -123,16 +142,22 @@ const clockOutUser = async ({ cafeId, userId, notes = null }) => {
   return prisma.$transaction(async (tx) => {
     const openRow = await tx.staffAttendance.findFirst({
       where: { cafeId, userId, clockOutAt: null },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
     });
 
     if (!openRow) {
-      throw new AppError('You are not currently clocked in.', 400, 'NOT_CLOCKED_IN');
+      throw new AppError(
+        "You are not currently clocked in.",
+        400,
+        "NOT_CLOCKED_IN",
+      );
     }
 
     const totalMinutes = Math.max(
       1,
-      Math.round((now.getTime() - new Date(openRow.clockInAt).getTime()) / 60000)
+      Math.round(
+        (now.getTime() - new Date(openRow.clockInAt).getTime()) / 60000,
+      ),
     );
 
     const updated = await tx.staffAttendance.update({
@@ -141,21 +166,31 @@ const clockOutUser = async ({ cafeId, userId, notes = null }) => {
         clockOutAt: now,
         totalMinutes,
         ...(notes && String(notes).trim()
-          ? { notes: openRow.notes ? `${openRow.notes} | ${String(notes).trim()}` : String(notes).trim() }
+          ? {
+              notes: openRow.notes
+                ? `${openRow.notes} | ${String(notes).trim()}`
+                : String(notes).trim(),
+            }
           : {}),
       },
+    });
+    await enqueueSyncEvent(tx, {
+      cafeId,
+      entityType: "ATTENDANCE",
+      entityId: updated.id,
+      payload: updated,
     });
 
     await recordAudit(
       {
         cafeId,
         actorUserId: userId,
-        action: 'STAFF_CLOCKED_OUT',
-        entityType: 'StaffAttendance',
+        action: "STAFF_CLOCKED_OUT",
+        entityType: "StaffAttendance",
         entityId: updated.id,
         metadata: { totalMinutes },
       },
-      tx
+      tx,
     );
 
     return updated;
@@ -164,16 +199,18 @@ const clockOutUser = async ({ cafeId, userId, notes = null }) => {
 
 const getMyAttendance = async ({ cafeId, userId }) => {
   const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const monthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+  );
 
   const [activeSession, recentRecords, monthRecords] = await Promise.all([
     prisma.staffAttendance.findFirst({
       where: { cafeId, userId, clockOutAt: null },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
     }),
     prisma.staffAttendance.findMany({
       where: { cafeId, userId },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
       take: 30,
     }),
     prisma.staffAttendance.findMany({
@@ -184,7 +221,7 @@ const getMyAttendance = async ({ cafeId, userId }) => {
 
   const totalMinutesThisMonth = monthRecords.reduce(
     (sum, r) => sum + Number(r.totalMinutes || 0),
-    0
+    0,
   );
   const lateCountThisMonth = monthRecords.filter((r) => r.isLate).length;
 
@@ -202,13 +239,19 @@ const getMyAttendance = async ({ cafeId, userId }) => {
 
 const getCafeAttendanceSummary = async ({ cafeId, from = null, to = null }) => {
   const now = new Date();
-  const defaultStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const defaultStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+  );
   const startDate = from ? new Date(from) : defaultStart;
   const endDate = to ? new Date(to) : now;
 
   const [staffUsers, openAttendances, records] = await Promise.all([
     prisma.user.findMany({
-      where: { cafeId, isActive: true, role: { in: ['MANAGER', 'WAITER', 'KITCHEN', 'OWNER'] } },
+      where: {
+        cafeId,
+        isActive: true,
+        role: { in: ["MANAGER", "WAITER", "KITCHEN", "OWNER"] },
+      },
       select: {
         id: true,
         name: true,
@@ -219,11 +262,11 @@ const getCafeAttendanceSummary = async ({ cafeId, from = null, to = null }) => {
         requireClockInToOperate: true,
         planLocked: true,
       },
-      orderBy: [{ role: 'asc' }, { name: 'asc' }],
+      orderBy: [{ role: "asc" }, { name: "asc" }],
     }),
     prisma.staffAttendance.findMany({
       where: { cafeId, clockOutAt: null },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
     }),
     prisma.staffAttendance.findMany({
       where: {
@@ -233,7 +276,7 @@ const getCafeAttendanceSummary = async ({ cafeId, from = null, to = null }) => {
       include: {
         user: { select: { id: true, name: true, phone: true, role: true } },
       },
-      orderBy: { clockInAt: 'desc' },
+      orderBy: { clockInAt: "desc" },
       take: 200,
     }),
   ]);
@@ -247,8 +290,8 @@ const getCafeAttendanceSummary = async ({ cafeId, from = null, to = null }) => {
   for (const r of records) {
     const prev = aggByUser.get(r.userId) || {
       userId: r.userId,
-      name: r.user?.name || 'Staff',
-      role: r.user?.role || 'WAITER',
+      name: r.user?.name || "Staff",
+      role: r.user?.role || "WAITER",
       shiftsCount: 0,
       totalMinutes: 0,
       lateCount: 0,
@@ -257,7 +300,7 @@ const getCafeAttendanceSummary = async ({ cafeId, from = null, to = null }) => {
     prev.shiftsCount += 1;
     prev.totalMinutes += Number(r.totalMinutes || 0);
     if (r.isLate) prev.lateCount += 1;
-    if (r.status === 'AUTO_CLOSED') prev.autoClosedCount += 1;
+    if (r.status === "AUTO_CLOSED") prev.autoClosedCount += 1;
     aggByUser.set(r.userId, prev);
   }
 

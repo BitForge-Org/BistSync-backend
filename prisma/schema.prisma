@@ -186,6 +186,7 @@ model User {
   expectedShiftEnd        String?  // e.g., "18:30" (IST local HH:mm)
   requireClockInToOperate Boolean  @default(false)
   createdAt               DateTime @default(now())
+  updatedAt               DateTime @default(now()) @updatedAt
 
   refreshTokens     RefreshToken[]
   auditLogs         AuditLog[]          @relation("AuditActor")
@@ -308,6 +309,7 @@ model Table {
   planLocked          Boolean   @default(false)
   geofenceBypassUntil DateTime?
   createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @default(now()) @updatedAt
 
   sessions          Session[]
 
@@ -369,7 +371,7 @@ model MenuItem {
   isAvailable             Boolean              @default(true)
   autoDisabledByInventory Boolean              @default(false)
   createdAt               DateTime             @default(now())
-  updatedAt               DateTime             @updatedAt
+  updatedAt               DateTime             @default(now()) @updatedAt
 
   variants        MenuVariant[]
   addonLinks      MenuItemAddon[]
@@ -388,6 +390,7 @@ model MenuVariant {
   isDefault               Boolean              @default(false)
   isAvailable             Boolean              @default(true)
   autoDisabledByInventory Boolean              @default(false)
+  updatedAt               DateTime             @default(now()) @updatedAt
 
   ingredients             MenuItemIngredient[]
   orderItems              OrderItem[]

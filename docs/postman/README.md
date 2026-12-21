@@ -24,7 +24,9 @@ npm run docs:sync
 3. Select **Cafe POS - Local Dev** in Postman's environment selector.
 
 ## Seeded Credentials (`prisma/seed.js`)
+
 All seeded staff accounts use password `admin123`:
+
 - **Super Admin:** `9000000000`
 - **Owner:** `9999999999`
 - **Manager:** `6666666666`
@@ -42,3 +44,4 @@ Run **Cafe & Pool Table POS API (Production)** top-to-bottom in Postman's Collec
 5. **`05. Customer QR & Orders`** — Scans `{{qr_token}}`, opens/joins a session (`session_id`, `customer_id`), places a pending Customer QR order (`order_id`) and Staff Walk-In `autoAccept: true` order, verifies running CGST/SGST totals (`GET /api/sessions/{{session_id}}`), and tests `POST /api/sessions/{{session_id}}/close`.
 6. **`06. Waiter & Audit`** — Fetches waiter dashboard, accepts/edits `{{order_id}}`, marks items served, tests PIN cancellations, and exercises table merge/split/transfer and takeaway order creation.
 7. **`07. Kitchen Display (KDS)`** — Fetches active kitchen items into `{{order_item_id}}` and transitions `PREPARING` → `READY` → `SERVED`.
+8. **`11. Cloud Sync`** — Calls `/api/sync/push` and `/api/sync/pull` using `{{hub_api_key}}`. Set this secret environment variable to the `Cafe.hubApiKey` for the target cafe before running either request; the generated push example is an empty batch.
