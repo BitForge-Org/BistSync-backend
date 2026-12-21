@@ -175,6 +175,132 @@ function createApp() {
     }
   });
 
+  app.post("/api/public/trial-signup", async (req, res, next) => {
+    try {
+      const bcrypt = require("bcryptjs");
+      const crypto = require("crypto");
+      const prisma = require("./config/db");
+      const { cafeName, slug, city, address, ownerName, phone, email, password } = req.body || {};
+
+      if (!cafeName || !slug || !ownerName || !phone || !password) {
+        return res.status(400).json({
+          error: "Cafe name, subdomain slug, owner name, phone, and password are required",
+        });
+      }
+
+      const normalizedSlug = String(slug)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      const RESERVED = [
+        "www", "api", "owner", "manager", "waiter", "kitchen",
+        "super-admin", "superadmin", "admin", "mail", "static", "assets",
+      ];
+      if (!normalizedSlug || RESERVED.includes(normalizedSlug)) {
+        return res.status(400).json({ error: "Invalid or reserved subdomain slug" });
+      }
+
+      const cleanPhone = String(phone).trim();
+      const [existingSlug, existingPhone] = await Promise.all([
+        prisma.cafe.findUnique({ where: { slug: normalizedSlug }, select: { id: true } }),
+        prisma.user.findUnique({ where: { phone: cleanPhone }, select: { id: true } }),
+      ]);
+
+      if (existingSlug) {
+        return res.status(409).json({ error: "Subdomain slug is already taken", code: "SLUG_TAKEN" });
+      }
+      if (existingPhone) {
+        return res.status(409).json({ error: "Phone number is already registered", code: "PHONE_TAKEN" });
+      }
+
+      const ownerHash = await bcrypt.hash(String(password), 10);
+      const staffHash = await bcrypt.hash("trial123", 10);
+      const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const prefix = normalizedSlug.replace(/[^a-z0-9]/g, "").slice(0, 4) || "demo";
+      const randSuffix = Math.floor(100 + Math.random() * 900);
+
+      const result = await prisma.$transaction(async (tx) => {
+        const cafe = await tx.cafe.create({
+          data: {
+            name: String(cafeName).trim(),
+            slug: normalizedSlug,
+            address: [address, city].filter(Boolean).join(", ") || null,
+            contactPhone: cleanPhone,
+            contactEmail: email ? String(email).trim() : null,
+            isTrial: true,
+            trialEndsAt,
+            planName: "TRIAL",
+            planExpiresAt: trialEndsAt,
+          },
+        });
+
+        await tx.user.create({
+          data: {
+            cafeId: cafe.id,
+            name: String(ownerName).trim(),
+            phone: cleanPhone,
+            passwordHash: ownerHash,
+            role: "OWNER",
+            allowAnyNetwork: true,
+          },
+        });
+
+        const staffLogins = [];
+        const createStaff = async (name, role, idx) => {
+          const staffPhone = `${prefix}-${role.toLowerCase()}${idx}-${randSuffix}`;
+          await tx.user.create({
+            data: {
+              cafeId: cafe.id,
+              name,
+              phone: staffPhone,
+              passwordHash: staffHash,
+              role,
+              allowAnyNetwork: true,
+            },
+          });
+          staffLogins.push({ role, name, loginId: staffPhone, password: "trial123" });
+        };
+
+        await createStaff("Manager 1", "MANAGER", 1);
+        for (let i = 1; i <= 5; i += 1) {
+          await createStaff(`Waiter ${i}`, "WAITER", i);
+        }
+        for (let i = 1; i <= 2; i += 1) {
+          await createStaff(`Kitchen ${i}`, "KITCHEN", i);
+        }
+
+        const zone = await tx.cafeZone.create({
+          data: { cafeId: cafe.id, name: "Main Floor", sortOrder: 1 },
+        });
+        await tx.table.createMany({
+          data: [
+            { cafeId: cafe.id, zoneId: zone.id, zone: "Main Floor", tableCode: "T01", qrToken: crypto.randomUUID() },
+            { cafeId: cafe.id, zoneId: zone.id, zone: "Main Floor", tableCode: "T02", qrToken: crypto.randomUUID() },
+          ],
+        });
+
+        return { cafe, staffLogins };
+      });
+
+      res.status(201).json({
+        cafe: {
+          id: result.cafe.id,
+          name: result.cafe.name,
+          slug: result.cafe.slug,
+          isTrial: true,
+          trialEndsAt,
+        },
+        ownerLogin: { phone: cleanPhone, password: "Your chosen password" },
+        staffLogins: result.staffLogins,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.post("/api/public/demo-requests", async (req, res, next) => {
     try {
       const prisma = require("./config/db");

@@ -172,6 +172,10 @@ model Cafe {
 
   // Task 6.1: Multi-Tenant Subdomain Slug
   slug                 String? @unique
+
+  // 7-Day Self-Serve Trial
+  isTrial              Boolean   @default(false)
+  trialEndsAt          DateTime?
 }
 
 model User {
