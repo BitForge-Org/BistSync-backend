@@ -88,12 +88,43 @@ const updateCafeSettings = async (cafeId, actorUserId, data) => {
     geoRadiusMeters,
     requireStaffIpCheck,
     allowedPublicIps,
+    slug,
   } = data;
+
+  let normalizedSlug;
+  if (slug !== undefined) {
+    normalizedSlug = slug
+      ? String(slug)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+      : null;
+
+    const RESERVED_SLUGS = [
+      'www', 'api', 'owner', 'manager', 'waiter', 'kitchen',
+      'super-admin', 'superadmin', 'admin', 'mail', 'static', 'assets',
+    ];
+    if (normalizedSlug && RESERVED_SLUGS.includes(normalizedSlug)) {
+      throw new AppError('This subdomain slug is reserved', 400, 'RESERVED_SLUG');
+    }
+    if (normalizedSlug) {
+      const existingSlug = await prisma.cafe.findFirst({
+        where: { slug: normalizedSlug, id: { not: cafeId } },
+        select: { id: true },
+      });
+      if (existingSlug) {
+        throw new AppError('Subdomain slug is already taken', 409, 'SLUG_TAKEN');
+      }
+    }
+  }
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.cafe.update({
       where: { id: cafeId },
       data: {
+        ...(normalizedSlug !== undefined && { slug: normalizedSlug }),
         ...(name !== undefined && { name: String(name).trim() }),
         ...(address !== undefined && { address }),
         ...(contactPhone !== undefined && {
@@ -708,6 +739,7 @@ const toggleCafeNetworkSecurity = async ({
     const updated = await tx.cafe.update({
       where: { id: cafeId },
       data: {
+        ...(normalizedSlug !== undefined && { slug: normalizedSlug }),
         requireStaffIpCheck: nextCheck,
         allowedPublicIps: nextIps,
       },
