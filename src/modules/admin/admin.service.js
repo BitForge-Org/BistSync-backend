@@ -93,6 +93,10 @@ const updateCafeSettings = async (cafeId, actorUserId, data) => {
 
   let normalizedSlug;
   if (slug !== undefined) {
+    const currentCafe = await prisma.cafe.findUnique({
+      where: { id: cafeId },
+      select: { slug: true },
+    });
     normalizedSlug = slug
       ? String(slug)
           .trim()
@@ -101,6 +105,14 @@ const updateCafeSettings = async (cafeId, actorUserId, data) => {
           .replace(/-+/g, '-')
           .replace(/^-|-$/g, '')
       : null;
+
+    if (currentCafe?.slug && normalizedSlug !== currentCafe.slug) {
+      throw new AppError(
+        'Subdomain slug can only be set once and cannot be changed or deleted',
+        400,
+        'SLUG_IMMUTABLE'
+      );
+    }
 
     const RESERVED_SLUGS = [
       'www', 'api', 'owner', 'manager', 'waiter', 'kitchen',
